@@ -162,7 +162,7 @@ const ymAdd=(ym,k)=>{let[y,m]=ym.split('-').map(Number);m+=k;while(m<1){m+=12;y-
 const ymLabel=ym=>'Tháng '+Number(ym.slice(5))+'/'+ym.slice(0,4);
 
 /* ---------- state ---------- */
-const DEF={hotel:'Vận hành khách sạn',channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Điện','Nước','Internet & phần mềm','Giặt là','Đồ dùng phòng','Bảo trì sửa chữa','Marketing','Thuê nhà','Thuế & phí','Ăn sáng','Khác']};
+const DEF={hotel:'Vận hành khách sạn',channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Tiền điện','Tiền nước','Tiền wifi','Thuế VAT','Phí kế toán','Hoa hồng OTA','Tiền rác','Mua sắm: Amenity','Mua sắm: Đồ ăn sáng','Mua sắm khác','Giặt ủi','Bảo trì sửa chữa','Khác']};
 const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[]};
 const COLS=['rooms','bookings','expenses','mitems','mlog','issues'];
 const PRI={high:'Gấp',normal:'Bình thường',low:'Không gấp'},IST={open:'Chưa sửa',fixing:'Đang sửa',done:'Đã sửa xong'};
@@ -331,14 +331,14 @@ V['doanh-thu']={shell:()=>`<div id="rv"></div><div class="tools"><button class="
 
 V['chi-phi']={shell:()=>`<div id="rv"></div><div class="tools"><button class="pri" data-act="addE">+ Thêm chi phí</button><button class="ghost" data-act="copyFixed">Chép khoản cố định tháng trước</button><button class="ghost" data-act="impE">Nhập từ Excel</button><button class="ghost" data-act="expE">Tải file Excel</button><span class="sp"></span>
   <select id="fCat" aria-label="Lọc hạng mục"></select></div><div id="body"></div>`,
-  init(){const sel=$('#fCat');sel.innerHTML='<option value="">Tất cả hạng mục</option>'+cfg().cats.map(c=>`<option>${esc(c)}</option>`).join('');sel.onchange=()=>schedule()},
+  init(){const sel=$('#fCat');sel.innerHTML='<option value="">Tất cả hạng mục</option>'+[...new Set([...cfg().cats,...S.expenses.map(e=>e.cat).filter(Boolean)])].map(c=>`<option>${esc(c)}</option>`).join('');sel.onchange=()=>schedule()},
   body(){
     const fc=$('#fCat')?.value||'',s=stats(month),p=stats(ymAdd(month,-1));
     const rows=S.expenses.filter(e=>(e.date||'').slice(0,7)===month&&(!fc||e.cat===fc)).sort((a,b)=>String(b.date).localeCompare(a.date));
     const cats=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cats.map(x=>x[1]));
     const tot=rows.reduce((t,e)=>t+(e.amount||0),0);
     return`<div class="grid2" style="margin:0 0 28px"><div class="box"><h3>Tổng chi ${esc(ymLabel(month).toLowerCase())}</h3><div class="big">${short(s.exp)}</div><p class="note">${p.exp?'Tháng trước '+vnd(p.exp):''}${s.net?' · Chi phí bằng '+pct(s.exp/s.net)+' doanh thu thuần':''}</p></div>
-      <div class="box"><h3>Theo hạng mục</h3>${cats.map(([k,v])=>hb(k,v,mx,short(v),'k')).join('')||'<p class="note">Chưa có</p>'}</div></div>
+      <div class="box"><h3>Theo hạng mục</h3>${cats.map(([k,v])=>hb(k,v,mx,short(v),'k')).join('')||'<p class="note">Chưa có</p>'}${s.comm?`<p class="note">Hoa hồng OTA tháng này là ${vnd(s.comm)}. App đã tự trừ khoản này trong doanh thu nên không tính lại ở đây.</p>`:''}</div></div>
     ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Hạng mục</th><th>Nội dung</th><th>Thanh toán</th><th class="n">Số tiền</th><th></th></tr></thead><tbody>
       ${rows.map(e=>`<tr><td>${esc(fmtD(e.date))}</td><td>${esc(e.cat)}${e.fixed?' <span class="tag">Cố định</span>':''}</td><td>${esc(e.desc||'')}</td><td>${esc(e.pay||'')}</td><td class="n"><b>${nf.format(e.amount||0)}</b></td><td><button class="sm ghost" data-act="editE" data-id="${esc(e.id)}">Sửa</button></td></tr>`).join('')}
       </tbody><tfoot><tr><td colspan="4">Tổng ${rows.length} khoản</td><td class="n">${nf.format(tot)}</td><td></td></tr></tfoot></table></div>`
@@ -393,6 +393,7 @@ function fieldHtml(f){
   if(f.type==='select')inp=`<select id="${id}" name="${f.k}">${f.options.map(o=>{const[val,lab]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
   else if(f.type==='textarea')inp=`<textarea id="${id}" name="${f.k}" rows="${f.rows||3}" placeholder="${esc(f.ph||'')}">${esc(v)}</textarea>`;
   else if(f.type==='check')return`<label class="chk ${f.wide?'wide':''}"><input type="checkbox" id="${id}" name="${f.k}"${v?' checked':''}> ${esc(f.label)}</label>`;
+  else if(f.type==='combo')inp=`<input id="${id}" name="${f.k}" list="${id}_l" value="${esc(v)}" autocomplete="off" placeholder="${esc(f.ph||'')}"><datalist id="${id}_l">${f.options.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`;
   else if(f.type==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept=".xlsx,.xls,.csv">`;
   else if(f.type==='money')inp=`<input id="${id}" name="${f.k}" inputmode="decimal" autocomplete="off" value="${v===''?'':esc(nf.format(v))}" placeholder="vd: 1.200.000 hoặc 1,2tr">`;
   else inp=`<input id="${id}" name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" autocomplete="off"${f.type==='number'?' step="any"':''}>`;
@@ -437,14 +438,14 @@ function expenseForm(e){
   const c=cfg(),isNew=!e;e=e||{date:month===today().slice(0,7)?today():month+'-01',cat:c.cats[0],pay:'Chuyển khoản'};
   openForm({title:isNew?'Thêm chi phí':'Sửa chi phí',fields:[
     {k:'date',label:'Ngày',type:'date',value:e.date},
-    {k:'cat',label:'Hạng mục',type:'select',options:c.cats.concat(c.cats.includes(e.cat)?[]:[e.cat]),value:e.cat},
+    {k:'cat',label:'Mục chi phí (chọn sẵn hoặc tự gõ mục mới)',type:'combo',options:c.cats,value:e.cat,ph:'Bấm để chọn, hoặc gõ tên mục mới'},
     {k:'amount',label:'Số tiền',type:'money',value:e.amount??''},
     {k:'pay',label:'Thanh toán',type:'select',options:['Chuyển khoản','Tiền mặt','Thẻ'],value:e.pay},
     {k:'desc',label:'Nội dung',value:e.desc,wide:1,ph:'vd: Tiền điện tháng 11'},
     {k:'fixed',label:'Khoản cố định hằng tháng (lương, thuê nhà, internet…)',type:'check',value:e.fixed,wide:1}],
-    preview:v=>v.amount?'Số tiền: <b>'+vnd(v.amount)+'</b>':'',
-    validate:v=>!v.date?'Chọn ngày.':!(v.amount>0)?'Nhập số tiền.':'',
-    onSave:v=>put('expenses',e.id||uid(),{...e,...v,created:e.created||Date.now()}).then(()=>toast(isNew?'Đã thêm chi phí':'Đã lưu')),
+    preview:v=>[v.amount?'Số tiền: <b>'+vnd(v.amount)+'</b>':'',v.cat&&!c.cats.includes(v.cat)?'Mục mới <b>'+esc(v.cat)+'</b> sẽ được thêm vào danh sách.':'',/hoa hồng|ota/i.test(v.cat)?'<span class="err">Lưu ý: app đã tự trừ hoa hồng OTA trong Doanh thu theo % của từng kênh. Chỉ nhập ở đây khoản hoa hồng chưa được tính, để không bị trừ hai lần.</span>':''].filter(Boolean).join('<br>'),
+    validate:v=>!v.date?'Chọn ngày.':!v.cat?'Chọn hoặc gõ mục chi phí.':!(v.amount>0)?'Nhập số tiền.':'',
+    onSave:async v=>{const ex=c.cats.find(x=>x.toLowerCase()===v.cat.toLowerCase());if(ex)v.cat=ex;else await saveCfg({cats:[...cfg().cats,v.cat]});await put('expenses',e.id||uid(),{...e,...v,created:e.created||Date.now()});toast(isNew?'Đã thêm chi phí':'Đã lưu')},
     onDelete:isNew?null:()=>removeUndo('expenses',e,'Đã xóa chi phí')});
 }
 function roomView(rid){
