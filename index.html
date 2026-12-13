@@ -177,6 +177,7 @@ const chName=(id,b)=>chOf(id)?.name||b?.chName||id||'—';
 const chPct=id=>chOf(id)?.pct??0;
 const roomsSorted=()=>[...S.rooms].sort((a,b)=>String(a.no).localeCompare(String(b.no),'vi',{numeric:true}));
 const roomNo=id=>S.rooms.find(r=>r.id===id)?.no??'';
+const INS='inspect',insItem=()=>S.mitems.find(i=>i.id===INS),insEvery=r=>+r?.inspectEvery||+insItem()?.interval||14;
 const items=scope=>[...S.mitems].filter(i=>!scope||(i.scope||'room')===scope).sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(String(b.name),'vi'));
 const maintCat=()=>cfg().cats.find(c=>/bảo trì|sửa/i.test(c))||'Khác';
 let db=null,live=false,month=today().slice(0,7);
@@ -226,16 +227,16 @@ function stats(ym){
   return{gross,comm,net,exp,profit:net-exp,nights,cnt,cap,occ:nights/cap,adr:nights?gross/nights:0,revpar:gross/cap,byCh,byCat};
 }
 function lastMap(){const m={};for(const l of S.mlog){const k=l.room+'|'+l.item;if(!m[k]||l.date>m[k])m[k]=l.date}return m}
-function due(last,interval){
+function due(last,interval,soon=14){
   if(!last)return{cls:'none',txt:'Chưa ghi',left:-1e9};
   const left=dnum(last)+(+interval||0)-dnum(today());
   if(left<0)return{cls:'over',txt:'Quá '+(-left)+' ngày',left};
-  if(left<=14)return{cls:'soon',txt:'Còn '+left+' ngày',left};
+  if(left<=soon)return{cls:'soon',txt:'Còn '+left+' ngày',left};
   return{cls:'ok',txt:'Còn '+left+' ngày',left};
 }
 function maintSummary(){
   const lm=lastMap(),out=[];
-  for(const it of items('room'))for(const r of S.rooms){const d=due(lm[r.id+'|'+it.id],it.interval);out.push({it,r,d,last:lm[r.id+'|'+it.id]})}
+  for(const it of items('room'))for(const r of S.rooms){const d=due(lm[r.id+'|'+it.id],it.id===INS?insEvery(r):it.interval,it.id===INS?2:14);out.push({it,r,d,last:lm[r.id+'|'+it.id]})}
   for(const it of items('hotel')){const d=due(lm['_hotel|'+it.id],it.interval);out.push({it,r:null,d,last:lm['_hotel|'+it.id]})}
   return out;
 }
@@ -346,13 +347,18 @@ V['chi-phi']={shell:()=>`<div id="rv"></div><div class="tools"><button class="pr
 
 V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="bulkM">Ghi nhận bảo trì hàng loạt</button><span class="sp"></span><button class="ghost" data-act="issNew">+ Ghi vấn đề phòng</button><span class="note">Bấm vào phòng để xem và thêm vấn đề. Bấm vào ô lịch để ghi nhận đã làm.</span></div><div id="body"></div>`,
   body(){
-    const rs=roomsSorted(),ri=items('room'),hi=items('hotel'),lm=lastMap(),all=maintSummary();
+    const rs=roomsSorted(),ri=items('room').filter(i=>i.id!==INS),hi=items('hotel'),lm=lastMap(),all=maintSummary();
     const cnt={ok:0,repair:0,fixing:0};rs.forEach(r=>cnt[roomState(r.id)]++);const iss=S.issues.filter(i=>i.status!=='done').sort((a,b)=>(a.priority==='high'?0:a.priority==='low'?2:1)-(b.priority==='high'?0:b.priority==='low'?2:1)||String(a.reported).localeCompare(b.reported));
     const up=all.filter(x=>x.d.cls!=='ok').sort((a,b)=>a.d.left-b.d.left).slice(0,14);
     const logs=[...S.mlog].sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,20);
     const stLabel={ok:'Tốt',repair:'Cần sửa',fixing:'Đang sửa'};
     if(!rs.length)return'<div class="empty">Chưa có danh sách phòng. Vào <a href="#cai-dat">Cài đặt</a> để thêm phòng.</div>';
-    return`<h2>Tình trạng ${rs.length} phòng</h2><p class="note" style="margin-top:-6px">${cnt.ok} tốt · ${cnt.repair} cần sửa · ${cnt.fixing} đang sửa</p>
+    const ins=rs.map(r=>{const l=lm[r.id+'|'+INS],ev=insEvery(r),d=due(l,ev,2);return{r,l,ev,d,done:d.cls==='ok'||d.cls==='soon'}}),insNo=ins.filter(x=>!x.done).sort((a,b)=>a.d.left-b.d.left),insOk=ins.filter(x=>x.done).sort((a,b)=>a.d.left-b.d.left);
+    const insTile=x=>`<button class="room ${x.done?'ok':'repair'}" data-act="insp" data-id="${esc(x.r.id)}"><b>${esc(x.r.no)}</b><small>Mỗi ${x.ev} ngày</small><em>${x.done?(dnum(today())-dnum(x.l)===0?'Kiểm hôm nay':'Kiểm '+(dnum(today())-dnum(x.l))+' ngày trước'):x.l?'Quá hạn '+(-x.d.left)+' ngày':'Chưa kiểm tra lần nào'}</em><small>${x.l?'Lần cuối '+esc(fmtD(x.l)):''}${x.done?' · hạn '+esc(fmtD(dstr(dnum(x.l)+x.ev))):''}</small></button>`;
+    return`<h2>Kiểm tra phòng định kỳ</h2><p class="note" style="margin-top:-6px"><b class="${insNo.length?'alert':''}">${insNo.length} phòng chưa kiểm tra</b> · ${insOk.length} phòng đã kiểm tra trong lịch. Bấm vào phòng để ghi nhận đã kiểm tra. Đổi lịch riêng cho từng phòng trong Cài đặt.</p>
+    ${insNo.length?`<h3>Chưa kiểm tra hoặc quá hạn (${insNo.length})</h3><div class="rooms">${insNo.map(insTile).join('')}</div>`:''}
+    ${insOk.length?`<h3>Đã kiểm tra (${insOk.length})</h3><div class="rooms">${insOk.map(insTile).join('')}</div>`:''}
+    <h2>Tình trạng ${rs.length} phòng</h2><p class="note" style="margin-top:-6px">${cnt.ok} tốt · ${cnt.repair} cần sửa · ${cnt.fixing} đang sửa</p>
     <div class="rooms">${rs.map(r=>{const st=roomState(r.id),oi=openIssues(r.id);const od=ri.filter(it=>due(lm[r.id+'|'+it.id],it.interval).cls==='over').length;
       return`<button class="room ${st}" data-act="room" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small><em>${st==='ok'?'Tốt':oi.length+' vấn đề'+(st==='fixing'?' · đang sửa':'')}${od?` · ${od} việc bảo trì quá hạn`:''}</em>${oi.slice(0,2).map(i=>`<small>• ${esc(i.title)}</small>`).join('')}${oi.length>2?`<small>+${oi.length-2} vấn đề khác</small>`:''}</button>`}).join('')}</div>
     <h2>Vấn đề đang chờ xử lý (${iss.length})</h2>
@@ -377,7 +383,7 @@ V['cai-dat']={shell:()=>'<div id="body"></div>',body(){
      <h2 class="sec">Hạng mục chi phí</h2><ul class="list">${c.cats.map((x,i)=>`<li><span>${esc(x)}</span><button class="sm ghost" data-act="cat" data-id="${i}">Sửa</button></li>`).join('')}</ul>
      <p><button class="ghost" data-act="cat">+ Thêm hạng mục</button></p></div>
    <div class="box"><h2>Phòng (${rs.length})</h2>
-     <table><thead><tr><th>Số phòng</th><th>Loại phòng</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.no)}</b></td><td>${esc(r.type||'')}</td><td class="n"><button class="sm ghost" data-act="editRoom" data-id="${esc(r.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>
+     <table><thead><tr><th>Số phòng</th><th>Loại phòng</th><th>Kiểm tra</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.no)}</b></td><td>${esc(r.type||'')}</td><td>mỗi ${insEvery(r)} ngày</td><td class="n"><button class="sm ghost" data-act="editRoom" data-id="${esc(r.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>
      <p><button class="ghost" data-act="editRoom">+ Thêm phòng</button></p>
      <h2 class="sec">Hạng mục bảo trì</h2>
      <table><thead><tr><th>Việc</th><th class="n">Chu kỳ</th><th>Áp dụng</th><th></th></tr></thead><tbody>${items().map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${esc(i.interval)} ngày</td><td>${(i.scope||'room')==='room'?'Từng phòng':'Toàn KS'}</td><td class="n"><button class="sm ghost" data-act="mitem" data-id="${esc(i.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>
@@ -459,7 +465,8 @@ function roomView(rid){
     <span style="white-space:nowrap">${i.status!=='fixing'?`<button type="button" class="sm ghost" data-act="issStart" data-id="${esc(i.id)}">Bắt đầu sửa</button> `:''}<button type="button" class="sm pri" data-act="issDone" data-id="${esc(i.id)}">Xong</button> <button type="button" class="sm ghost" data-act="issEdit" data-id="${esc(i.id)}">Sửa</button></span></li>`).join('')}</ul>
   <p><button type="button" class="pri" data-act="issNew" data-id="${esc(rid)}">+ Thêm vấn đề</button></p>
   ${done.length?`<h3 class="sec" style="margin-top:20px">Đã sửa gần đây</h3><ul class="list">${done.map(i=>`<li><span>${esc(i.title)}<br><span class="note">Hư ${esc(fmtD(i.reported))}${i.started?' · bắt đầu sửa '+esc(fmtD(i.started)):''} · xong ${esc(fmtD(i.fixed))} (${esc(spanTxt(i.reported,i.fixed))})${i.cost?' · '+short(i.cost):''}</span></span><button type="button" class="sm ghost" data-act="issEdit" data-id="${esc(i.id)}">Xem</button></li>`).join('')}</ul>`:''}
-  <h3 style="margin-top:20px">Bảo trì định kỳ</h3><p class="note">${items('room').map(it=>{const l=lm[r.id+'|'+it.id];return esc(it.name)+': '+esc(due(l,it.interval).txt)}).join('<br>')}</p>
+  <h3 style="margin-top:20px">Kiểm tra phòng</h3><p class="note">Lịch: mỗi ${insEvery(r)} ngày · lần cuối ${esc(fmtD(lm[r.id+'|'+INS]))} · ${esc(due(lm[r.id+'|'+INS],insEvery(r),2).txt)}</p><p><button type="button" class="ghost" data-act="insp" data-id="${esc(rid)}">Ghi nhận đã kiểm tra</button></p>
+  <h3 style="margin-top:20px">Bảo trì định kỳ</h3><p class="note">${items('room').filter(i=>i.id!==INS).map(it=>{const l=lm[r.id+'|'+it.id];return esc(it.name)+': '+esc(due(l,it.interval).txt)}).join('<br>')}</p>
   <div class="acts"><span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button></div>`;
   if(!dlg.open)dlg.showModal();
 }
@@ -514,6 +521,21 @@ function issueStart(id){const i=S.issues.find(x=>x.id===id);if(!i)return;
     {k:'note',label:'Ghi chú (thợ, vật tư…)',value:i.note,wide:1}],
     validate:v=>!v.started?'Chọn ngày bắt đầu sửa.':v.started<(i.reported||'')?'Ngày bắt đầu sửa không thể trước ngày hư.':v.due&&v.due<v.started?'Ngày dự kiến xong phải sau ngày bắt đầu.':'',
     onSave:async v=>{await put('issues',i.id,{...i,status:'fixing',started:v.started,due:v.due,note:v.note});toast('Đang sửa: '+i.title);roomView(i.room)}})}
+function inspectForm(rid){
+  const r=S.rooms.find(x=>x.id===rid);if(!r)return;const it=insItem();if(!it){toast('Chưa có hạng mục Kiểm tra phòng trong Cài đặt.');return}
+  const ev=insEvery(r),hist=S.mlog.filter(l=>l.room===rid&&l.item===INS).sort((a,b)=>String(b.date).localeCompare(a.date));
+  openForm({title:'Kiểm tra phòng '+r.no,intro:'Lịch kiểm tra: mỗi '+ev+' ngày. '+(hist.length?'Các lần trước: '+hist.slice(0,5).map(l=>esc(fmtD(l.date))+(l.by?' ('+esc(l.by)+')':'')).join(', ')+'.':'Chưa kiểm tra lần nào.'),ok:'Ghi nhận đã kiểm tra',fields:[
+    {k:'date',label:'Ngày kiểm tra',type:'date',value:today()},
+    {k:'by',label:'Người kiểm tra',value:'',ph:'vd: Lan'},
+    {k:'found',label:'Vấn đề phát hiện (mỗi dòng một vấn đề, để trống nếu phòng tốt)',type:'textarea',rows:3,wide:1,ph:'vd:\nĐèn đầu giường hỏng\nVòi nước rỉ'},
+    {k:'note',label:'Ghi chú',value:'',wide:1}],
+    preview:v=>{const n=v.found.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).length;return(v.date?'Lần kiểm tra tới: <b>'+esc(fmtD(dstr(dnum(v.date)+ev)))+'</b>':'')+(n?'<br>Sẽ ghi '+n+' vấn đề mới cho phòng này.':'')},
+    validate:v=>!v.date?'Chọn ngày.':'',
+    onSave:async v=>{const t=v.found.split(/\r?\n/).map(x=>x.replace(/^[-•*\d.)\s]+/,'').trim()).filter(Boolean);
+      await put('mlog',uid(),{room:rid,item:INS,date:v.date,by:v.by,note:v.note,found:t.length,cost:0});
+      for(const title of t)await put('issues',uid(),{room:rid,title,priority:'normal',note:'Phát hiện khi kiểm tra'+(v.by?' ('+v.by+')':''),status:'open',reported:v.date,started:'',due:'',fixed:'',cost:0,created:Date.now()});
+      toast('Đã ghi nhận kiểm tra phòng '+r.no+(t.length?' · '+t.length+' vấn đề':''))}});
+}
 function doneForm(key){
   const[room,item]=key.split('|'),it=S.mitems.find(i=>i.id===item);if(!it)return;
   const where=room==='_hotel'?'Toàn khách sạn':'Phòng '+roomNo(room);
@@ -603,9 +625,9 @@ async function exportXlsx(kind){
 
 /* ---------- settings forms ---------- */
 function roomForm(r){const isNew=!r;r=r||{status:'ok'};
-  openForm({title:isNew?'Thêm phòng':'Sửa phòng '+r.no,fields:[{k:'no',label:'Số phòng',value:r.no},{k:'type',label:'Loại phòng',value:r.type,ph:'vd: Deluxe Double'}],
+  openForm({title:isNew?'Thêm phòng':'Sửa phòng '+r.no,fields:[{k:'no',label:'Số phòng',value:r.no},{k:'type',label:'Loại phòng',value:r.type,ph:'vd: Deluxe Double'},{k:'inspectEvery',label:'Kiểm tra phòng mỗi (ngày)',type:'number',value:r.inspectEvery||'',ph:'Để trống = '+(+insItem()?.interval||14)+' ngày'}],
     validate:v=>!v.no?'Nhập số phòng.':S.rooms.some(x=>x.id!==r.id&&String(x.no)===v.no)?'Số phòng này đã có.':'',
-    onSave:v=>put('rooms',r.id||uid(),{...r,...v}).then(()=>toast('Đã lưu phòng '+v.no)),
+    onSave:v=>put('rooms',r.id||uid(),{...r,...v,inspectEvery:v.inspectEvery>0?v.inspectEvery:''}).then(()=>toast('Đã lưu phòng '+v.no)),
     onDelete:isNew?null:()=>removeUndo('rooms',r,'Đã xóa phòng '+r.no)})}
 function channelForm(id){const c=cfg(),x=c.channels.find(k=>k.id===id),isNew=!x;
   openForm({title:isNew?'Thêm kênh bán':'Sửa kênh '+x.name,fields:[{k:'name',label:'Tên kênh',value:x?.name},{k:'pct',label:'Hoa hồng (%)',type:'number',value:x?.pct??15}],
@@ -648,7 +670,7 @@ const A={
   apB:id=>approve('bookings',[id]),apE:id=>approve('expenses',[id]),rjB:id=>rejectMany('bookings',[id]),rjE:id=>rejectMany('expenses',[id]),
   apAllB:()=>approve('bookings',S.pb.filter(k=>!dupB(k)&&k.room).map(k=>k.id)),apAllE:()=>approve('expenses',S.pe.filter(e=>!dupE(e)).map(e=>e.id)),
   rjAllB:()=>rejectMany('bookings',S.pb.map(k=>k.id)),rjAllE:()=>rejectMany('expenses',S.pe.map(e=>e.id)),
-  room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,done:doneForm,bulkM:bulkForm,
+  room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,done:doneForm,bulkM:bulkForm,insp:inspectForm,
   delLog:id=>{const l=S.mlog.find(x=>x.id===id);l&&removeUndo('mlog',l,'Đã xóa lần ghi nhận')},
   hotel:()=>openForm({title:'Tên khách sạn',fields:[{k:'hotel',label:'Tên',value:cfg().hotel}],validate:v=>v.hotel?'':'Nhập tên.',onSave:v=>saveCfg({hotel:v.hotel}).then(()=>toast('Đã lưu'))}),
   editRoom:id=>roomForm(S.rooms.find(x=>x.id===id)),ch:id=>channelForm(id),cat:i=>catForm(i),mitem:id=>mitemForm(id),
