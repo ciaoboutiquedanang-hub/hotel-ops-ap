@@ -95,6 +95,28 @@ tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
 .room.wait{border-color:var(--ok);border-style:dashed}.room.wait em{color:var(--ok)}
 .room.cok{border-color:var(--ok)}.room.cok em{color:var(--ok)}
 .room.off{opacity:.75}
+.cal{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 230px);margin-bottom:20px}
+.cal-in{position:relative;width:max-content}
+.cal-h,.cal-r{display:flex}
+.cal-h{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.cal-n{position:sticky;left:0;z-index:2;width:150px;white-space:nowrap;overflow:hidden;flex:none;background:var(--bg);border-right:1px solid var(--line);padding:0 10px;display:flex;align-items:center;font-size:14px;gap:6px}
+.cal-n small{color:var(--mut);font-size:11px;text-transform:uppercase}
+.cal-h .cal-n{z-index:4}
+.cal-d{width:56px;flex:none;text-align:center;font-size:12px;padding:6px 0;line-height:1.3;color:var(--ink)}
+.cal-d b{display:block;font-size:15px}
+.cal-d.we{background:light-dark(#f1efed,#1f1916);color:var(--mut)}
+.cal-d.td{background:light-dark(#fff1ec,#3a1d14);color:var(--ac-ink)}
+.cal-r{height:34px;border-bottom:1px solid var(--line)}
+.cal-c{width:56px;flex:none;border-right:1px solid light-dark(#f0ecea,#221b18);cursor:pointer}
+.cal-c.we{background:light-dark(#f7f5f4,#18120f)}
+.cal-c:hover{background:var(--soft)}
+.cal-cells{position:relative;display:flex}
+.bk{position:absolute;top:4px;height:26px;border-radius:13px;color:#fff;font-size:13px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;border:0;min-height:0;font-weight:500;text-align:start;justify-content:flex-start;z-index:1}
+.bk.in{background:#d9440f}.bk.fut{background:#1e88e5}.bk.out{background:#f2dd23;color:#222}
+.bk.pend{background:repeating-linear-gradient(45deg,#7aa9d8 0 6px,#5f95cc 6px 12px)}
+.bk.mt{background:#6b6f73;border-radius:4px}
+.cal-now{position:absolute;top:0;bottom:0;border-left:2px dashed #d92d20;z-index:2;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:0 0 12px}.legend i{display:inline-block;width:22px;height:12px;border-radius:6px;vertical-align:middle;margin-right:6px}
 .areas{display:grid;gap:12px;margin:12px 0}
 .area{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 .area.miss{border-color:#d92d20}
@@ -152,7 +174,7 @@ dialog form{padding:22px}
     <button id="install" hidden>Cài làm ứng dụng</button>
   </div>
   <nav class="wrap tabs scroll" id="tabs">
-    <a href="#tong-quan">Tổng quan</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#cai-dat">Cài đặt</a>
+    <a href="#tong-quan">Tổng quan</a><a href="#lich-phong">Lịch phòng</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#cai-dat">Cài đặt</a>
   </nav>
 </header>
 <main class="wrap" id="view"><p>Đang tải…</p></main>
@@ -182,7 +204,7 @@ const ymLabel=ym=>'Tháng '+Number(ym.slice(5))+'/'+ym.slice(0,4);
 const DEF={hotel:'Vận hành khách sạn',elecPrice:3500,cleanAreas:['Giường','Nhà vệ sinh','Sàn','Ban công','Mini bar','Khu vực bếp'],minPhotos:5,inspectList:['Máy lạnh: giá đỡ, cục nóng','Máy lạnh: bảng điều khiển, remote','Máy lạnh: làm lạnh, không chảy nước','Tường: sơn, ẩm mốc, vết bẩn','Ban công: cây xanh','Thiết bị điện tử: TV, đèn, ổ cắm'],channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Tiền điện','Tiền nước','Tiền wifi','Thuế VAT','Phí kế toán','Hoa hồng OTA','Tiền rác','Mua sắm: Amenity','Mua sắm: Đồ ăn sáng','Mua sắm khác','Giặt ủi','Bảo trì sửa chữa','Khác']};
 const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[]};
 const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests'];
-const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','doanh-thu','chi-phi','buong-phong','bao-tri','cai-dat']},reception:{label:'Lễ tân',tabs:['doanh-thu','buong-phong','bao-tri']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','bao-tri']}};
+const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','cai-dat']},reception:{label:'Lễ tân',tabs:['lich-phong','doanh-thu','buong-phong','bao-tri']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri']}};
 let U=null,me=null,whoReady=false;const names={};
 const role=()=>{if(!whoReady)return null;if(!U||me?.isOwner)return'manager';const st=S.staff.find(x=>x.id===me?.id);return ROLES[st?.role]?st.role:null};
 const isMgr=()=>role()==='manager';
@@ -409,6 +431,26 @@ const cid=rid=>cDate+'_'+rid;
 const kwh=k=>k.meterIn>0&&k.meterOut>0&&k.meterOut>=k.meterIn?k.meterOut-k.meterIn:null;
 const elecTxt=k=>{if(!(k.meterIn>0||k.meterOut>0))return'';const u=kwh(k);return`<br><span class="note">Điện: ${nf.format(k.meterIn||0)}${k.meterOut>0?' → '+nf.format(k.meterOut):' (chưa ghi số trả)'}${u!=null?' · '+nf.format(u)+' kWh · '+nf.format(Math.round(u*(k.elecPrice??cfg().elecPrice)))+'đ':''}</span>`};
 const outRooms=d=>[...new Set([...S.bookings,...S.pb].filter(b=>b.status!=='cancelled'&&b.checkout===d&&b.room).map(b=>b.room))];
+const WD=['CN','T2','T3','T4','T5','T6','T7'];
+V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></span><span class="sp"></span><span class="note" id="calHint"></span></div><div id="body"></div>`,
+  body(){
+    const rs=roomsSorted();if(!rs.length)return'<div class="empty">Chưa có danh sách phòng.</div>';
+    const[y,m]=month.split('-').map(Number),a=Date.UTC(y,m-1,1)/864e5,days=Date.UTC(y,m,1)/864e5-a,W=56,td=dnum(today()),can=canAssign();
+    const cm=$('#calM');if(cm)cm.textContent='Lịch đặt phòng '+ymLabel(month).toLowerCase()+'. Đổi tháng ở góc trên bên phải.';const h=$('#calHint');if(h)h.textContent=can?'Bấm ô trống để thêm đặt phòng, bấm thanh màu để xem/sửa.':'';
+    const dayCls=i=>{const d=new Date((a+i)*864e5).getUTCDay();return(d===0||d===6?'we':'')+(a+i===td?' td':'')};
+    const all=[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room);
+    const grp={};all.forEach(k=>{if(k.guest){const g=k.guest.toLowerCase()+'|'+k.checkin;grp[g]=(grp[g]||0)+1}});
+    const pos=(s,e)=>{const l=Math.max(s-a,0),r=Math.min(e-a,days);return r>l?{left:l*W,width:(r-l)*W-3}:null};
+    const bar=(k)=>{const ci=dnum(k.checkin),co=dnum(k.checkout);if(!(co>ci))return'';const p=pos(ci+.5,co+.5);if(!p)return'';
+      const cls=k.review==='pending'?'pend':co<=td?'out':ci<=td?'in':'fut',ch=chOf(k.channel),lab=(ch&&ch.id!=='direct'&&ch.id!=='other'?ch.name.replace(/\.com$/i,'').toLowerCase()+' - ':'')+(k.guest||'Khách'),g=k.guest&&grp[k.guest.toLowerCase()+'|'+k.checkin]>1;
+      return`<button class="bk ${cls}" style="left:${p.left}px;width:${p.width}px" data-act="${can?'editB':'calInfo'}" data-id="${esc(k.id)}" title="${esc(lab+' · '+fmtD(k.checkin)+' → '+fmtD(k.checkout)+(k.review==='pending'?' · chờ duyệt':''))}">${g?'👥 ':''}${esc(lab)}</button>`};
+    const mbar=i=>{const s0=dnum(i.started||i.reported),e0=i.fixed?dnum(i.fixed):i.due?dnum(i.due)+1:Math.max(td+1,a+days);const p=pos(s0,e0);if(!p)return'';return`<button class="bk mt" style="left:${p.left}px;width:${p.width}px" data-act="room" data-id="${esc(i.room)}" title="${esc(i.title)}">Sửa phòng · ${esc(i.title)}</button>`};
+    const head=`<div class="cal-h"><div class="cal-n"><b>Phòng</b></div>${[...Array(days)].map((_,i)=>{const d=new Date((a+i)*864e5);return`<div class="cal-d ${dayCls(i)}">${WD[d.getUTCDay()]}<b>${String(d.getUTCDate()).padStart(2,'0')}</b></div>`}).join('')}</div>`;
+    const rows=rs.map(r=>`<div class="cal-r"><div class="cal-n"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small></div><div class="cal-cells">${[...Array(days)].map((_,i)=>`<div class="cal-c ${dayCls(i).replace(' td','')}" ${can?`data-act="calNew" data-id="${esc(r.id+'|'+dstr(a+i))}"`:''}></div>`).join('')}${S.issues.filter(i=>i.room===r.id&&i.status==='fixing').map(mbar).join('')}${all.filter(k=>k.room===r.id).map(bar).join('')}</div></div>`).join('');
+    const now=td>=a&&td<a+days?`<div class="cal-now" style="left:${150+(td-a+.5)*W}px"></div>`:'';
+    const occ=all.filter(k=>dnum(k.checkin)<=td&&td<dnum(k.checkout)).length;
+    return`<div class="legend"><span><i style="background:#d9440f"></i>Đang ở</span><span><i style="background:#1e88e5"></i>Sắp đến</span><span><i style="background:#f2dd23"></i>Đã trả phòng</span><span><i style="background:#7aa9d8"></i>Chờ quản lý duyệt</span><span><i style="background:#6b6f73;border-radius:3px"></i>Đang sửa phòng</span><span>👥 Đoàn (cùng tên khách, cùng ngày đến)</span><span><b style="color:var(--ink)">Hôm nay ${occ}/${rs.length} phòng có khách</b></span></div>
+    <div class="cal"><div class="cal-in">${head}${rows}${now}</div></div>`}};
 V['buong-phong']={shell:()=>`<div class="tools"><label style="display:flex;gap:8px;align-items:center"><span>Ngày dọn</span><input type="date" id="cDate"></label><button class="ghost sm" id="cToday">Hôm nay</button><span class="sp"></span><span id="cTools"></span></div><div id="body"></div>`,
   init(){const i=$('#cDate');i.value=cDate;i.onchange=()=>{if(!i.value)return;cDate=i.value;subClean();schedule()};$('#cToday').onclick=()=>{cDate=today();i.value=cDate;subClean();schedule()}},
   body(){
@@ -481,8 +523,8 @@ form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind===
 form.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();A[a.dataset.act]?.(a.dataset.id,a);return}const d=e.target.closest('[data-d]')?.dataset.d;if(d==='cancel')dlg.close();if(d==='del'){const c=ctx;dlg.close();c.onDelete()}});
 
 /* ---------- forms ---------- */
-function bookingForm(b){
-  const c=cfg(),isNew=!b;b=b||{checkin:today(),checkout:dstr(dnum(today())+1),channel:c.channels[0]?.id,status:'ok',paid:false};
+function bookingForm(b,pre){
+  const c=cfg(),isNew=!b;b=b||{checkin:today(),checkout:dstr(dnum(today())+1),channel:c.channels[0]?.id,status:'ok',paid:false,...(pre||{})};
   openForm({title:isNew?'Thêm đặt phòng':'Sửa đặt phòng',fields:[
     {k:'checkin',label:'Ngày nhận phòng',type:'date',value:b.checkin},
     {k:'checkout',label:'Ngày trả phòng',type:'date',value:b.checkout},
@@ -754,7 +796,7 @@ async function uploadPhotos(rid,area,files){
 const cSet=(rid,patch,msg)=>{const x=cleanOf(rid);if(!x)return;return put('cleaning',x.id,{...x,...patch}).then(()=>msg&&toast(msg))};
 
 /* ---------- routing & render ---------- */
-let route='',rq=0;
+let route='',rq=0,calKey='';
 let lastRole;
 function render(){
   const ro=role(),tabs=ro?ROLES[ro].tabs:[];
@@ -768,7 +810,8 @@ function render(){
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
   $('#hotelName').textContent=cfg().hotel;document.title=cfg().hotel;
   if(r!==route){route=r;view.innerHTML=V[r].shell();V[r].init?.()}
-  const body=$('#body');if(body)body.innerHTML=V[r].body();
+  const body=$('#body'),oc=body?.querySelector('.cal'),sv=oc?[oc.scrollLeft,oc.scrollTop,calKey]:null;if(body)body.innerHTML=V[r].body();
+  const nc=body?.querySelector('.cal');if(nc){if(sv&&sv[2]===month){nc.scrollLeft=sv[0];nc.scrollTop=sv[1]}else{const t=nc.querySelector('.cal-now');nc.scrollLeft=t?Math.max(0,parseFloat(t.style.left)-150-56*3):0}calKey=month}
   const rv=$('#rv');if(rv)rv.innerHTML=reviewBox(r==='doanh-thu');
   const pc=[S.pb.length,S.pe.length];document.querySelectorAll('#tabs a').forEach(a=>{const h=a.getAttribute('href'),n=h==='#doanh-thu'?pc[0]:h==='#chi-phi'?pc[1]:h==='#buong-phong'&&cDate===today()?S.cleaning.filter(x=>role()==='manager'?x.status==='done':x.status==='todo'||x.status==='doing').length:0;let b=a.querySelector('.badge');if(n){if(!b){b=document.createElement('span');b.className='badge';a.appendChild(b)}b.textContent=n}else b?.remove()});
   if(dlg.open&&ctx?.kind==='room')roomView(ctx.rid);
@@ -794,6 +837,8 @@ const A={
     onSave:async v=>{if(v.role==='none'){await del('staff',id);toast('Đã thu hồi quyền')}else{await put('staff',id,{role:v.role,since:cur?.since||today()});await del('requests',id);toast('Đã cấp vai trò '+ROLES[v.role].label)}}})},
   insList:()=>openForm({title:'Danh sách kiểm tra phòng',intro:'Mỗi dòng là một mục. Có thể ghi theo nhóm, ví dụ "Máy lạnh: remote".',fields:[{k:'list',label:'Các mục',type:'textarea',rows:10,wide:1,value:(cfg().inspectList||[]).join('\n')}],validate:v=>v.list.trim()?'':'Cần ít nhất một mục.',onSave:v=>saveCfg({inspectList:v.list.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}).then(()=>toast('Đã lưu danh sách kiểm tra'))}),
   elec:()=>openForm({title:'Giá điện',fields:[{k:'p',label:'Giá mỗi kWh (đồng)',type:'money',value:cfg().elecPrice}],validate:v=>v.p>0?'':'Nhập giá điện.',onSave:v=>saveCfg({elecPrice:v.p}).then(()=>toast('Đã lưu giá điện'))}),
+  calNew:id=>{const[r,d]=id.split('|');bookingForm(null,{room:r,checkin:d,checkout:dstr(dnum(d)+1)})},
+  calInfo:id=>{const k=[...S.bookings,...S.pb].find(x=>x.id===id);k&&toast((k.guest||'Khách')+' · phòng '+roomNo(k.room)+' · '+fmtD(k.checkin)+' → '+fmtD(k.checkout))},
   cRoom:id=>cleanView(id),cAssign:id=>assignForm(id),
   cOut:()=>{const rs=outRooms(cDate).filter(r=>!cleanOf(r));if(!rs.length){toast('Không có phòng trả nào chưa giao trong ngày '+fmtD(cDate));return}
     Promise.all(rs.map(r=>put('cleaning',cid(r),{date:cDate,room:r,type:'checkout',note:'',status:'todo',photos:[],by:me?.id||'',created:Date.now()}))).then(()=>toast('Đã giao dọn '+rs.length+' phòng: '+rs.map(roomNo).join(', ')))},

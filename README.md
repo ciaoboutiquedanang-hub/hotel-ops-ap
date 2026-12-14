@@ -15,3 +15,9 @@
 ## Phí dịch vụ
 
 - Mỗi đặt phòng có ô **Phí dịch vụ** (nhập tay: giặt ủi, đưa đón, thuê xe…). Phí này cộng vào doanh thu gộp và thực nhận, không bị trừ hoa hồng OTA, và không tính vào giá TB/đêm (ADR, RevPAR).
+
+## Lịch phòng
+
+- Tab **Lịch phòng**: mỗi dòng là một phòng, mỗi cột là một ngày trong tháng (cuối tuần tô xám, hôm nay có vạch đỏ).
+- Mỗi đặt phòng là một thanh màu từ trưa ngày nhận đến trưa ngày trả, ghi "kênh - tên khách": đỏ = đang ở, xanh = sắp đến, vàng = đã trả, xanh sọc = chờ duyệt. Thanh xám = phòng đang sửa (vấn đề ở trạng thái Đang sửa). 👥 = đoàn (cùng tên khách, cùng ngày đến, nhiều phòng).
+- Quản lý và lễ tân bấm ô trống để thêm đặt phòng cho phòng và ngày đó, bấm thanh màu để sửa. Buồng phòng chỉ xem.
