@@ -21,3 +21,10 @@
 - Tab **Lịch phòng**: mỗi dòng là một phòng, mỗi cột là một ngày trong tháng (cuối tuần tô xám, hôm nay có vạch đỏ).
 - Mỗi đặt phòng là một thanh màu từ trưa ngày nhận đến trưa ngày trả, ghi "kênh - tên khách": đỏ = đang ở, xanh = sắp đến, vàng = đã trả, xanh sọc = chờ duyệt. Thanh xám = phòng đang sửa (vấn đề ở trạng thái Đang sửa). 👥 = đoàn (cùng tên khách, cùng ngày đến, nhiều phòng).
 - Quản lý và lễ tân bấm hoặc **kéo ngang** trên các ô trống của một phòng để chọn khoảng ngày; thả ra là mở form đặt phòng đã điền sẵn phòng, ngày nhận, ngày trả. Bấm thanh màu để sửa. Buồng phòng chỉ xem.
+
+## Nhận phòng / trả phòng
+
+- Mỗi đặt phòng có `stay`: `booked` (đã đặt, chưa đến), `in` (đang ở), `out` (đã trả), `noshow` (không đến). Hủy vẫn là `status: cancelled`. Đặt phòng cũ không có `stay` và đã qua ngày trả được coi là đã trả.
+- Bấm thanh trên Lịch phòng mở bảng thao tác: Nhận phòng (ghi số điện vào, đã thu tiền), Trả phòng (ghi số điện ra, phí dịch vụ phát sinh, đã thu đủ; tự giao Buồng phòng dọn hôm nay), Không đến, Hủy, Hoàn tác, Sửa chi tiết.
+- Màu lịch theo trạng thái thật; viền cam = quá ngày đến chưa nhận phòng, hoặc quá hạn trả. Đầu lịch có danh sách chờ nhận phòng / chờ trả phòng.
+- Thao tác nhận/trả của lễ tân không đẩy đặt phòng đã duyệt về "chờ duyệt".
