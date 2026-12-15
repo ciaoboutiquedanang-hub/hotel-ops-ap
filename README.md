@@ -32,3 +32,11 @@
 ## Theo ngày / Căn hộ theo tháng
 
 - Đặt phòng có `kind`: `day` (mặc định: khách lẻ, OTA) hoặc `month` (căn hộ theo tháng). Chỉ căn hộ theo tháng mới hiện ô số công tơ, hỏi số điện lúc nhận/trả phòng và tính tiền điện vào doanh thu. Đặt phòng cũ không có `kind` nhưng có số công tơ được coi là căn hộ.
+
+## Hôm nay, trạng thái phòng, thu tiền, hóa đơn tháng, khách lưu trú
+
+- **Hôm nay** (tab đầu của lễ tân): khách đến / khách đi trong ngày với nút Nhận phòng, Trả phòng; sơ đồ phòng theo tầng; tiền chưa thu; tiền đã thu hôm nay theo hình thức (đối chiếu cuối ca); căn hộ cần chốt số điện và hóa đơn chưa đóng; khai báo lưu trú.
+- **Trạng thái buồng phòng** `rooms.hk`: dirty / cleaning / clean / inspected (+ "Đang sửa" khi có sự cố đang sửa). Tự đổi: trả phòng → Bẩn; buồng phòng bắt đầu dọn → Đang dọn; dọn xong → Sạch chờ kiểm; quản lý duyệt ảnh Đạt → Đã kiểm; Dọn lại → Bẩn. Bấm ô phòng để đổi tay.
+- **Thu tiền** `bookings.payments[]` {type deposit|pay|refund, amount, method, date, note, by, billId?}. Phải thu = tiền phòng + phí dịch vụ + tiền điện. `paid` tự cập nhật khi đã thu đủ. Phiếu thu xem / in / tải file HTML. Chỉ quản lý xóa được khoản thu.
+- **Hóa đơn tháng (căn hộ)** `bookings.bills[]`: chốt số công tơ cuối kỳ, tiền thuê kỳ, điện, dịch vụ, hạn đóng; thu tiền theo hóa đơn; in / tải file.
+- **Khách lưu trú** collection `guests` (họ tên, loại và số giấy tờ, quốc tịch, ngày sinh, giới tính, điện thoại, địa chỉ, ảnh giấy tờ); đặt phòng giữ `guestIds`. Nhận ra khách quay lại theo số giấy tờ. Xuất Excel khai báo lưu trú theo ngày, tách người Việt Nam / người nước ngoài.
