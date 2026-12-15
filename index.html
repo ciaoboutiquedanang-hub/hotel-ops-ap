@@ -152,7 +152,7 @@ dialog form{padding:22px}
 .err{color:var(--ac-ink)}
 .acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.acts .sp{flex:1}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;z-index:20;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
-.toast[hidden]{display:none}
+.toast[hidden],.fields label[hidden]{display:none}
 .toast button{border-color:#fff;color:#fff;min-height:36px}
 .sec{margin-top:40px}
 .review{border:3px solid var(--ac);border-radius:12px;padding:16px;margin-bottom:28px}
@@ -436,8 +436,9 @@ const ST={booked:'Đã đặt, chưa đến',in:'Đang ở',out:'Đã trả phò
 const stayOf=k=>k.status==='cancelled'?'cancel':k.stay||(dnum(k.checkout)<dnum(today())?'out':'booked');
 const stayFlag=k=>{const st=stayOf(k),t=dnum(today());return st==='booked'&&dnum(k.checkin)<t?'late':st==='booked'&&dnum(k.checkin)===t?'arr':st==='in'&&dnum(k.checkout)<t?'over':st==='in'&&dnum(k.checkout)===t?'dep':''};
 const stayTag=k=>{const st=stayOf(k),f=stayFlag(k);return st==='cancel'?'':`<span class="tag ${st==='in'?'ac':st==='noshow'?'':st==='out'?'ok':''}">${esc(ST[st])}</span>${f==='late'?' <span class="tag ac">Quá ngày đến</span>':f==='over'?' <span class="tag ac">Quá hạn trả</span>':f==='arr'?' <span class="tag">Đến hôm nay</span>':f==='dep'?' <span class="tag">Trả hôm nay</span>':''}`};
-const kwh=k=>k.meterIn>0&&k.meterOut>0&&k.meterOut>=k.meterIn?k.meterOut-k.meterIn:null;
-const elecTxt=k=>{if(!(k.meterIn>0||k.meterOut>0))return'';const u=kwh(k);return`<br><span class="note">Điện: ${nf.format(k.meterIn||0)}${k.meterOut>0?' → '+nf.format(k.meterOut):' (chưa ghi số trả)'}${u!=null?' · '+nf.format(u)+' kWh · '+nf.format(Math.round(u*(k.elecPrice??cfg().elecPrice)))+'đ':''}</span>`};
+const isApt=k=>k.kind?k.kind==='month':k.meterIn>0;
+const kwh=k=>isApt(k)&&k.meterIn>0&&k.meterOut>0&&k.meterOut>=k.meterIn?k.meterOut-k.meterIn:null;
+const elecTxt=k=>{if(!isApt(k))return'';if(!(k.meterIn>0||k.meterOut>0))return'<br><span class="note">Căn hộ theo tháng · chưa ghi số điện</span>';const u=kwh(k);return`<br><span class="note">Điện: ${nf.format(k.meterIn||0)}${k.meterOut>0?' → '+nf.format(k.meterOut):' (chưa ghi số trả)'}${u!=null?' · '+nf.format(u)+' kWh · '+nf.format(Math.round(u*(k.elecPrice??cfg().elecPrice)))+'đ':''}</span>`};
 const outRooms=d=>[...new Set([...S.bookings,...S.pb].filter(b=>b.status!=='cancelled'&&b.checkout===d&&b.room).map(b=>b.room))];
 const WD=['CN','T2','T3','T4','T5','T6','T7'];
 V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></span><span class="sp"></span><span class="note" id="calHint"></span></div><div id="body"></div>`,
@@ -450,7 +451,7 @@ V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></sp
     const grp={};all.forEach(k=>{if(k.guest){const g=k.guest.toLowerCase()+'|'+k.checkin;grp[g]=(grp[g]||0)+1}});
     const pos=(s,e)=>{const l=Math.max(s-a,0),r=Math.min(e-a,days);return r>l?{left:l*W,width:(r-l)*W-3}:null};
     const bar=(k)=>{const ci=dnum(k.checkin),co=dnum(k.checkout);if(!(co>ci))return'';const p=pos(ci+.5,co+.5);if(!p)return'';
-      const st=stayOf(k),fl=stayFlag(k),cls=(k.review==='pending'?'pend ':'')+(st==='in'?(fl==='over'?'over':'in'):st==='out'?'out':st==='noshow'?'ns':fl==='late'?'late':'fut'),ch=chOf(k.channel),lab=(ch&&ch.id!=='direct'&&ch.id!=='other'?ch.name.replace(/\.com$/i,'').toLowerCase()+' - ':'')+(k.guest||'Khách'),g=k.guest&&grp[k.guest.toLowerCase()+'|'+k.checkin]>1;
+      const st=stayOf(k),fl=stayFlag(k),cls=(k.review==='pending'?'pend ':'')+(st==='in'?(fl==='over'?'over':'in'):st==='out'?'out':st==='noshow'?'ns':fl==='late'?'late':'fut'),ch=chOf(k.channel),lab=(isApt(k)?'🏠 căn hộ - ':'')+(ch&&ch.id!=='direct'&&ch.id!=='other'?ch.name.replace(/\.com$/i,'').toLowerCase()+' - ':'')+(k.guest||'Khách'),g=k.guest&&grp[k.guest.toLowerCase()+'|'+k.checkin]>1;
       return`<button class="bk ${cls}" style="left:${p.left}px;width:${p.width}px" data-act="${can?'bkView':'calInfo'}" data-id="${esc(k.id)}" title="${esc(lab+' · '+fmtD(k.checkin)+' → '+fmtD(k.checkout)+' · '+(ST[st]||'')+(fl==='late'?' (quá ngày đến)':fl==='over'?' (quá hạn trả)':'')+(k.review==='pending'?' · chờ duyệt':''))}">${g?'👥 ':''}${esc(lab)}</button>`};
     const mbar=i=>{const s0=dnum(i.started||i.reported),e0=i.fixed?dnum(i.fixed):i.due?dnum(i.due)+1:Math.max(td+1,a+days);const p=pos(s0,e0);if(!p)return'';return`<button class="bk mt" style="left:${p.left}px;width:${p.width}px" data-act="room" data-id="${esc(i.room)}" title="${esc(i.title)}">Sửa phòng · ${esc(i.title)}</button>`};
     const head=`<div class="cal-h"><div class="cal-n"><b>Phòng</b></div>${[...Array(days)].map((_,i)=>{const d=new Date((a+i)*864e5);return`<div class="cal-d ${dayCls(i)}">${WD[d.getUTCDay()]}<b>${String(d.getUTCDate()).padStart(2,'0')}</b></div>`}).join('')}</div>`;
@@ -532,6 +533,7 @@ form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind===
 form.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();A[a.dataset.act]?.(a.dataset.id,a);return}const d=e.target.closest('[data-d]')?.dataset.d;if(d==='cancel')dlg.close();if(d==='del'){const c=ctx;dlg.close();c.onDelete()}});
 
 /* ---------- forms ---------- */
+function aptToggle(f){const k=f.elements.kind;if(!k)return;const on=k.value==='month';['meterIn','meterOut'].forEach(n=>{const el=f.elements[n];if(el)el.closest('label').hidden=!on})}
 function bookingForm(b,pre){
   const c=cfg(),isNew=!b;b=b||{checkin:today(),checkout:dstr(dnum(today())+1),channel:c.channels[0]?.id,status:'ok',paid:false,...(pre||{})};
   openForm({title:isNew?'Thêm đặt phòng':'Sửa đặt phòng',fields:[
@@ -543,21 +545,23 @@ function bookingForm(b,pre){
     {k:'gross',label:isMgr()?'Tổng tiền phòng khách trả':'Giá phòng khách trả (cả kỳ ở)',type:'money',value:b.gross??''},
     {k:'fee',label:'Phí dịch vụ (nhập tay, tính vào doanh thu)',type:'money',value:b.fee||'',ph:'vd: giặt ủi, đưa đón, thuê xe…'},
     ...(isMgr()?[{k:'pct',label:'Hoa hồng kênh (%)',type:'number',value:b.pct??chPct(b.channel)}]:[]),
+    {k:'kind',label:'Hình thức ở',type:'select',options:[['day','Theo ngày (khách lẻ, OTA)'],['month','Căn hộ theo tháng (có tiền điện)']],value:isApt(b)?'month':'day'},
     {k:'meterIn',label:'Số công tơ điện lúc nhận phòng',type:'number',value:b.meterIn??'',ph:'vd: 12345'},
     {k:'meterOut',label:'Số công tơ điện lúc trả phòng',type:'number',value:b.meterOut??'',ph:'ghi khi khách trả'},
     {k:'status',label:'Trạng thái',type:'select',options:[['ok','Đã xác nhận'],['cancelled','Đã hủy']],value:b.status||'ok'},
     {k:'stay',label:'Tình trạng khách',type:'select',options:Object.entries(ST),value:b.status==='cancelled'?'booked':stayOf(b)},
     {k:'paid',label:'Đã thu tiền (hoặc OTA đã trả)',type:'check',value:b.paid,wide:1},
     {k:'note',label:'Ghi chú',type:'textarea',rows:2,value:b.note,wide:1}],
-    onChange:(e,f)=>{if(e.target.name==='channel'&&f.elements.pct)f.elements.pct.value=chPct(e.target.value);if(e.target.name==='checkin'){const ci=dnum(e.target.value),co=dnum(f.elements.checkout.value);if(ci>=0&&!(co>ci))f.elements.checkout.value=dstr(ci+1)}},
+    onChange:(e,f)=>{aptToggle(f);if(e.target.name==='kind'&&e.target.value==='month'&&f.elements.channel&&chOf('direct')){f.elements.channel.value='direct';if(f.elements.pct)f.elements.pct.value=chPct('direct')}if(e.target.name==='channel'&&f.elements.pct)f.elements.pct.value=chPct(e.target.value);if(e.target.name==='checkin'){const ci=dnum(e.target.value),co=dnum(f.elements.checkout.value);if(ci>=0&&!(co>ci))f.elements.checkout.value=dstr(ci+1)}},
     preview:v=>{const n=dnum(v.checkout)-dnum(v.checkin);if(!(n>0))return'<span class="err">Ngày trả phải sau ngày nhận.</span>';const com=v.gross*(v.pct||0)/100;
-      let s=isMgr()?`${n} đêm · Hoa hồng ${vnd(com)} · ${v.fee?'Phí dịch vụ '+vnd(v.fee)+' · ':''}<b>Thực nhận ${vnd(v.gross-com+(v.fee||0)+(v.meterOut>0&&v.meterIn>0&&v.meterOut>=v.meterIn?(v.meterOut-v.meterIn)*(b.elecPrice??cfg().elecPrice):0))}</b>${v.gross?' · TB '+vnd(v.gross/n)+'/đêm':''}`:`${n} đêm${v.gross?' · Giá TB '+vnd(v.gross/n)+'/đêm':''}${v.fee?' · Phí dịch vụ '+vnd(v.fee):''}`;
+      let s=isMgr()?`${n} đêm · Hoa hồng ${vnd(com)} · ${v.fee?'Phí dịch vụ '+vnd(v.fee)+' · ':''}<b>Thực nhận ${vnd(v.gross-com+(v.fee||0)+(v.kind==='month'&&v.meterOut>0&&v.meterIn>0&&v.meterOut>=v.meterIn?(v.meterOut-v.meterIn)*(b.elecPrice??cfg().elecPrice):0))}</b>${v.gross?' · TB '+vnd(v.gross/n)+'/đêm':''}`:`${n} đêm${v.gross?' · Giá TB '+vnd(v.gross/n)+'/đêm':''}${v.fee?' · Phí dịch vụ '+vnd(v.fee):''}`;
       const cl=v.room&&v.status!=='cancelled'&&S.bookings.find(x=>x.id!==b.id&&x.status!=='cancelled'&&x.room===v.room&&dnum(x.checkin)<dnum(v.checkout)&&dnum(v.checkin)<dnum(x.checkout));
-      if(v.meterOut>0&&v.meterIn>0){const u=v.meterOut-v.meterIn,pr=b.elecPrice??cfg().elecPrice;s+=u<0?'<br><b class="err">Số điện lúc trả nhỏ hơn lúc nhận.</b>':`<br>Điện dùng: <b>${nf.format(u)} kWh</b> × ${nf.format(pr)}đ = <b>${vnd(u*pr)}</b>`}
+      if(v.kind==='month'&&v.meterOut>0&&v.meterIn>0){const u=v.meterOut-v.meterIn,pr=b.elecPrice??cfg().elecPrice;s+=u<0?'<br><b class="err">Số điện lúc trả nhỏ hơn lúc nhận.</b>':`<br>Điện dùng: <b>${nf.format(u)} kWh</b> × ${nf.format(pr)}đ = <b>${vnd(u*pr)}</b>`}
       if(cl)s+=`<br><b class="err">Trùng phòng: ${esc(cl.guest||'khách khác')} ở từ ${esc(fmtD(cl.checkin))} đến ${esc(fmtD(cl.checkout))}.</b>`;return s},
-    validate:v=>!(dnum(v.checkout)>dnum(v.checkin))?'Ngày trả phải sau ngày nhận.':!(v.gross>0)?'Nhập tổng tiền phòng.':v.meterOut>0&&v.meterOut<v.meterIn?'Số điện lúc trả phải lớn hơn hoặc bằng lúc nhận.':'',
+    validate:v=>!(dnum(v.checkout)>dnum(v.checkin))?'Ngày trả phải sau ngày nhận.':!(v.gross>0)?'Nhập tổng tiền phòng.':v.kind==='month'&&v.meterOut>0&&v.meterOut<v.meterIn?'Số điện lúc trả phải lớn hơn hoặc bằng lúc nhận.':'',
     onSave:v=>put('bookings',b.id||uid(),{...b,...v,pct:isMgr()?v.pct:(b.id&&b.channel===v.channel&&b.pct!=null?b.pct:chPct(v.channel)),chName:chName(v.channel,b),elecPrice:b.elecPrice??cfg().elecPrice,created:b.created||Date.now()}).then(()=>toast(isNew?'Đã thêm đặt phòng':'Đã lưu')),
     onDelete:isNew?null:()=>removeUndo('bookings',b,'Đã xóa đặt phòng')});
+  aptToggle(form);
 }
 function expenseForm(e){
   const c=cfg(),isNew=!e;e=e||{date:month===today().slice(0,7)?today():month+'-01',cat:c.cats[0],pay:'Chuyển khoản'};
@@ -779,7 +783,7 @@ function bkView(id){
    ${k.inAt?`<tr><td>Đã nhận phòng</td><td>${esc(hm(k.inAt))}${k.inBy?' · '+esc(nameOf(k.inBy)):''}</td></tr>`:''}
    ${k.outAt?`<tr><td>Đã trả phòng</td><td>${esc(hm(k.outAt))}${k.outBy?' · '+esc(nameOf(k.outBy)):''}</td></tr>`:''}
    <tr><td>Giá phòng</td><td>${nf.format(k.gross||0)}đ${k.fee?' + phí dịch vụ '+nf.format(k.fee)+'đ':''}${mgr&&k.pct?' · hoa hồng '+esc(k.pct)+'%':''}</td></tr>
-   ${k.meterIn>0||k.meterOut>0?`<tr><td>Số điện</td><td>${nf.format(k.meterIn||0)}${k.meterOut>0?' → '+nf.format(k.meterOut):''}${u!=null?' · '+nf.format(u)+' kWh · '+vnd(u*pr):''}</td></tr>`:''}
+   ${isApt(k)?`<tr><td>Hình thức</td><td>Căn hộ theo tháng</td></tr>`:''}${isApt(k)&&(k.meterIn>0||k.meterOut>0)?`<tr><td>Số điện</td><td>${nf.format(k.meterIn||0)}${k.meterOut>0?' → '+nf.format(k.meterOut):''}${u!=null?' · '+nf.format(u)+' kWh · '+vnd(u*pr):''}</td></tr>`:''}
    <tr><td>Thu tiền</td><td>${k.paid?'<span class="tag ok">Đã thu</span>':'<span class="tag ac">Chưa thu</span>'}</td></tr>
    ${k.note?`<tr><td>Ghi chú</td><td>${esc(k.note)}</td></tr>`:''}
   </tbody></table>
@@ -799,12 +803,12 @@ function bkIn(id){const k=bkFind(id);if(!k)return;const t=today(),early=dnum(k.c
   const busy=[...S.bookings,...S.pb].find(x=>x.id!==k.id&&x.room===k.room&&stayOf(x)==='in');
   openForm({title:'Nhận phòng '+roomNo(k.room)+' · '+(k.guest||'Khách'),ok:'Xác nhận nhận phòng',
     intro:(early?'<b class="err">Khách đến sớm hơn ngày đặt ('+esc(fmtD(k.checkin))+'). Ngày nhận sẽ đổi thành hôm nay.</b><br>':'')+(busy?'<b class="err">Phòng này đang có khách '+esc(busy.guest||'')+' chưa trả phòng.</b>':''),
-    fields:[{k:'meterIn',label:'Số công tơ điện lúc nhận (nếu có)',type:'number',value:k.meterIn||''},{k:'paid',label:'Đã thu tiền phòng (hoặc OTA đã trả)',type:'check',value:k.paid,wide:1},{k:'note',label:'Ghi chú',value:k.note||'',wide:1,ph:'vd: số CCCD/hộ chiếu, giờ đến'}],
+    fields:[...(isApt(k)?[{k:'meterIn',label:'Số công tơ điện lúc nhận',type:'number',value:k.meterIn||''}]:[]),{k:'paid',label:'Đã thu tiền phòng (hoặc OTA đã trả)',type:'check',value:k.paid,wide:1},{k:'note',label:'Ghi chú',value:k.note||'',wide:1,ph:'vd: số CCCD/hộ chiếu, giờ đến'}],
     onSave:async v=>{await bkSet(k,{stay:'in',inAt:Date.now(),inBy:me?.id||'',meterIn:v.meterIn||k.meterIn||'',paid:v.paid,note:v.note,...(early?{checkin:t}:{})});toast('Đã nhận phòng '+roomNo(k.room));schedule()}})}
 function bkOut(id){const k=bkFind(id);if(!k)return;const t=today(),pr=k.elecPrice??cfg().elecPrice,diff=dnum(k.checkout)-dnum(t);
   openForm({title:'Trả phòng '+roomNo(k.room)+' · '+(k.guest||'Khách'),ok:'Xác nhận trả phòng',
     intro:(diff>0?'<b class="err">Khách trả sớm '+diff+' đêm. Ngày trả sẽ đổi thành hôm nay; anh/chị nhớ sửa lại tiền phòng nếu cần.</b><br>':diff<0?'<b class="err">Khách trả trễ '+(-diff)+' ngày so với ngày đặt. Ngày trả sẽ đổi thành hôm nay.</b><br>':'')+'Sau khi trả phòng, phòng sẽ tự được giao cho Buồng phòng dọn hôm nay.',
-    fields:[...(k.meterIn>0?[{k:'meterOut',label:'Số công tơ điện lúc trả (lúc nhận: '+nf.format(k.meterIn)+')',type:'number',value:k.meterOut||''}]:[]),{k:'fee',label:'Phí dịch vụ phát sinh (tính vào doanh thu)',type:'money',value:k.fee||''},{k:'paid',label:'Đã thu đủ tiền',type:'check',value:k.paid,wide:1}],
+    fields:[...(isApt(k)&&k.meterIn>0?[{k:'meterOut',label:'Số công tơ điện lúc trả (lúc nhận: '+nf.format(k.meterIn)+')',type:'number',value:k.meterOut||''}]:[]),{k:'fee',label:'Phí dịch vụ phát sinh (tính vào doanh thu)',type:'money',value:k.fee||''},{k:'paid',label:'Đã thu đủ tiền',type:'check',value:k.paid,wide:1}],
     preview:v=>{const u=v.meterOut>0&&k.meterIn>0?v.meterOut-k.meterIn:null;return u==null?'':u<0?'<span class="err">Số điện lúc trả nhỏ hơn lúc nhận.</span>':'Điện dùng: <b>'+nf.format(u)+' kWh</b> × '+nf.format(pr)+'đ = <b>'+vnd(u*pr)+'</b>'},
     validate:v=>v.meterOut>0&&v.meterOut<k.meterIn?'Số điện lúc trả phải lớn hơn hoặc bằng lúc nhận.':'',
     onSave:async v=>{await bkSet(k,{stay:'out',outAt:Date.now(),outBy:me?.id||'',...(v.meterOut>0?{meterOut:v.meterOut}:{}),fee:v.fee||0,paid:v.paid,...(diff!==0&&dnum(t)>dnum(k.checkin)?{checkout:t}:{})});

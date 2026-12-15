@@ -28,3 +28,7 @@
 - Bấm thanh trên Lịch phòng mở bảng thao tác: Nhận phòng (ghi số điện vào, đã thu tiền), Trả phòng (ghi số điện ra, phí dịch vụ phát sinh, đã thu đủ; tự giao Buồng phòng dọn hôm nay), Không đến, Hủy, Hoàn tác, Sửa chi tiết.
 - Màu lịch theo trạng thái thật; viền cam = quá ngày đến chưa nhận phòng, hoặc quá hạn trả. Đầu lịch có danh sách chờ nhận phòng / chờ trả phòng.
 - Thao tác nhận/trả của lễ tân không đẩy đặt phòng đã duyệt về "chờ duyệt".
+
+## Theo ngày / Căn hộ theo tháng
+
+- Đặt phòng có `kind`: `day` (mặc định: khách lẻ, OTA) hoặc `month` (căn hộ theo tháng). Chỉ căn hộ theo tháng mới hiện ô số công tơ, hỏi số điện lúc nhận/trả phòng và tính tiền điện vào doanh thu. Đặt phòng cũ không có `kind` nhưng có số công tơ được coi là căn hộ.
