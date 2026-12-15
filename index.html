@@ -110,6 +110,8 @@ tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
 .cal-c{width:56px;flex:none;border-right:1px solid light-dark(#f0ecea,#221b18);cursor:pointer}
 .cal-c.we{background:light-dark(#f7f5f4,#18120f)}
 .cal-c:hover{background:var(--soft)}
+.cal-c.sel{background:light-dark(#ffd9cc,#5a2a1a);box-shadow:inset 0 0 0 1px var(--ac)}
+.cal.dragging{user-select:none;cursor:ew-resize}
 .cal-cells{position:relative;display:flex}
 .bk{position:absolute;top:4px;height:26px;border-radius:13px;color:#fff;font-size:13px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;border:0;min-height:0;font-weight:500;text-align:start;justify-content:flex-start;z-index:1}
 .bk.in{background:#d9440f}.bk.fut{background:#1e88e5}.bk.out{background:#f2dd23;color:#222}
@@ -436,7 +438,7 @@ V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></sp
   body(){
     const rs=roomsSorted();if(!rs.length)return'<div class="empty">Chưa có danh sách phòng.</div>';
     const[y,m]=month.split('-').map(Number),a=Date.UTC(y,m-1,1)/864e5,days=Date.UTC(y,m,1)/864e5-a,W=56,td=dnum(today()),can=canAssign();
-    const cm=$('#calM');if(cm)cm.textContent='Lịch đặt phòng '+ymLabel(month).toLowerCase()+'. Đổi tháng ở góc trên bên phải.';const h=$('#calHint');if(h)h.textContent=can?'Bấm ô trống để thêm đặt phòng, bấm thanh màu để xem/sửa.':'';
+    const cm=$('#calM');if(cm)cm.textContent='Lịch đặt phòng '+ymLabel(month).toLowerCase()+'. Đổi tháng ở góc trên bên phải.';const h=$('#calHint');if(h)h.textContent=can?'Bấm hoặc kéo ngang trên các ô trống để đặt phòng. Bấm thanh màu để xem/sửa.':'';
     const dayCls=i=>{const d=new Date((a+i)*864e5).getUTCDay();return(d===0||d===6?'we':'')+(a+i===td?' td':'')};
     const all=[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room);
     const grp={};all.forEach(k=>{if(k.guest){const g=k.guest.toLowerCase()+'|'+k.checkin;grp[g]=(grp[g]||0)+1}});
@@ -446,7 +448,7 @@ V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></sp
       return`<button class="bk ${cls}" style="left:${p.left}px;width:${p.width}px" data-act="${can?'editB':'calInfo'}" data-id="${esc(k.id)}" title="${esc(lab+' · '+fmtD(k.checkin)+' → '+fmtD(k.checkout)+(k.review==='pending'?' · chờ duyệt':''))}">${g?'👥 ':''}${esc(lab)}</button>`};
     const mbar=i=>{const s0=dnum(i.started||i.reported),e0=i.fixed?dnum(i.fixed):i.due?dnum(i.due)+1:Math.max(td+1,a+days);const p=pos(s0,e0);if(!p)return'';return`<button class="bk mt" style="left:${p.left}px;width:${p.width}px" data-act="room" data-id="${esc(i.room)}" title="${esc(i.title)}">Sửa phòng · ${esc(i.title)}</button>`};
     const head=`<div class="cal-h"><div class="cal-n"><b>Phòng</b></div>${[...Array(days)].map((_,i)=>{const d=new Date((a+i)*864e5);return`<div class="cal-d ${dayCls(i)}">${WD[d.getUTCDay()]}<b>${String(d.getUTCDate()).padStart(2,'0')}</b></div>`}).join('')}</div>`;
-    const rows=rs.map(r=>`<div class="cal-r"><div class="cal-n"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small></div><div class="cal-cells">${[...Array(days)].map((_,i)=>`<div class="cal-c ${dayCls(i).replace(' td','')}" ${can?`data-act="calNew" data-id="${esc(r.id+'|'+dstr(a+i))}"`:''}></div>`).join('')}${S.issues.filter(i=>i.room===r.id&&i.status==='fixing').map(mbar).join('')}${all.filter(k=>k.room===r.id).map(bar).join('')}</div></div>`).join('');
+    const rows=rs.map(r=>`<div class="cal-r"><div class="cal-n"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small></div><div class="cal-cells">${[...Array(days)].map((_,i)=>`<div class="cal-c ${dayCls(i).replace(' td','')}" ${can?`data-c="${esc(r.id+'|'+dstr(a+i))}"`:''}></div>`).join('')}${S.issues.filter(i=>i.room===r.id&&i.status==='fixing').map(mbar).join('')}${all.filter(k=>k.room===r.id).map(bar).join('')}</div></div>`).join('');
     const now=td>=a&&td<a+days?`<div class="cal-now" style="left:${150+(td-a+.5)*W}px"></div>`:'';
     const occ=all.filter(k=>dnum(k.checkin)<=td&&td<dnum(k.checkout)).length;
     return`<div class="legend"><span><i style="background:#d9440f"></i>Đang ở</span><span><i style="background:#1e88e5"></i>Sắp đến</span><span><i style="background:#f2dd23"></i>Đã trả phòng</span><span><i style="background:#7aa9d8"></i>Chờ quản lý duyệt</span><span><i style="background:#6b6f73;border-radius:3px"></i>Đang sửa phòng</span><span>👥 Đoàn (cùng tên khách, cùng ngày đến)</span><span><b style="color:var(--ink)">Hôm nay ${occ}/${rs.length} phòng có khách</b></span></div>
@@ -799,6 +801,7 @@ const cSet=(rid,patch,msg)=>{const x=cleanOf(rid);if(!x)return;return put('clean
 let route='',rq=0,calKey='';
 let lastRole;
 function render(){
+  if(drag){drag.dirty=1;return}
   const ro=role(),tabs=ro?ROLES[ro].tabs:[];
   if(ro!==lastRole){lastRole=ro;route=''}
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!tabs.includes(a.getAttribute('href').slice(1)));
@@ -856,6 +859,19 @@ const A={
   editRoom:id=>roomForm(S.rooms.find(x=>x.id===id)),ch:id=>channelForm(id),cat:i=>catForm(i),mitem:id=>mitemForm(id),
   backup:()=>saveFile('sao-luu-khach-san-'+today()+'.json',JSON.stringify({exported:new Date().toISOString(),config:S.config,rooms:S.rooms,bookings:S.bookings,expenses:S.expenses,pendingBookings:S.pb,pendingExpenses:S.pe,mitems:S.mitems,mlog:S.mlog},null,1))
 };
+let drag=null;
+function calPaint(){document.querySelectorAll('.cal-c.sel').forEach(c=>c.classList.remove('sel'));const h=$('#calHint');if(!drag)return;
+  const[lo,hi]=[drag.a,drag.b].sort(),n=dnum(hi)-dnum(lo)+1;drag.row.querySelectorAll('.cal-c[data-c]').forEach(c=>{const d=c.dataset.c.split('|')[1];if(d>=lo&&d<=hi)c.classList.add('sel')});
+  if(h)h.textContent='Phòng '+roomNo(drag.r)+': nhận '+fmtD(lo)+' → trả '+fmtD(dstr(dnum(hi)+1))+' · '+n+' đêm. Thả chuột để đặt phòng.'}
+$('#view').addEventListener('pointerdown',e=>{const c=e.target.closest('.cal-c[data-c]');if(!c||e.button!==0)return;const[r,d]=c.dataset.c.split('|');
+  drag={r,a:d,b:d,row:c.parentElement,first:c.parentElement.querySelector('.cal-c[data-c]').dataset.c.split('|')[1],cnt:c.parentElement.querySelectorAll('.cal-c[data-c]').length,touch:e.pointerType==='touch'};
+  if(!drag.touch){e.preventDefault();c.closest('.cal')?.classList.add('dragging')}calPaint()});
+window.addEventListener('pointermove',e=>{if(!drag||drag.touch)return;const cells=drag.row.querySelectorAll('.cal-c[data-c]');const r0=cells[0].getBoundingClientRect();
+  const i=Math.max(0,Math.min(drag.cnt-1,Math.floor((e.clientX-r0.left)/r0.width)));const d=dstr(dnum(drag.first)+i);if(d!==drag.b){drag.b=d;calPaint()}
+  const sc=drag.row.closest('.cal'),sr=sc.getBoundingClientRect();if(e.clientX>sr.right-30)sc.scrollLeft+=20;else if(e.clientX<sr.left+180)sc.scrollLeft-=20});
+window.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;document.querySelector('.cal.dragging')?.classList.remove('dragging');calPaint();
+  if(g.dirty)schedule();const[lo,hi]=[g.a,g.b].sort();bookingForm(null,{room:g.r,checkin:lo,checkout:dstr(dnum(hi)+1)});setTimeout(()=>{const h=$('#calHint');if(h)h.textContent='Bấm hoặc kéo ngang trên các ô trống để đặt phòng. Bấm thanh màu để xem/sửa.'},0)});
+window.addEventListener('pointercancel',()=>{if(drag){drag=null;document.querySelector('.cal.dragging')?.classList.remove('dragging');calPaint()}});
 $('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();A[b.dataset.act]?.(b.dataset.id,b)});
 
 /* ---------- desktop app ---------- */
