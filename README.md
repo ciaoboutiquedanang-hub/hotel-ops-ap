@@ -40,3 +40,7 @@
 - **Thu tiền** `bookings.payments[]` {type deposit|pay|refund, amount, method, date, note, by, billId?}. Phải thu = tiền phòng + phí dịch vụ + tiền điện. `paid` tự cập nhật khi đã thu đủ. Phiếu thu xem / in / tải file HTML. Chỉ quản lý xóa được khoản thu.
 - **Hóa đơn tháng (căn hộ)** `bookings.bills[]`: chốt số công tơ cuối kỳ, tiền thuê kỳ, điện, dịch vụ, hạn đóng; thu tiền theo hóa đơn; in / tải file.
 - **Khách lưu trú** collection `guests` (họ tên, loại và số giấy tờ, quốc tịch, ngày sinh, giới tính, điện thoại, địa chỉ, ảnh giấy tờ); đặt phòng giữ `guestIds`. Nhận ra khách quay lại theo số giấy tờ. Xuất Excel khai báo lưu trú theo ngày, tách người Việt Nam / người nước ngoài.
+
+## Trả phòng sớm / trễ
+- Khi trả phòng khác ngày đặt, ngày trả tự đổi (ít nhất 1 đêm) và hộp trả phòng hiện ô **Tiền phòng** kèm gợi ý theo số đêm thực tế. Khách OTA không hoàn tiền thì giữ nguyên.
+- Nếu khách đã trả nhiều hơn số phải thu, app báo **Thu thừa, cần hoàn** để ghi Hoàn tiền.
