@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vận hành khách sạn</title>
+<meta name="claude:search" content="Ứng dụng quản lý vận hành nội bộ cho một khách sạn nhỏ: nhập đặt phòng theo kênh bán (Booking.com, Agoda, Trip.com, khách lẻ) có trừ hoa hồng, nhập chi phí theo hạng mục, xem lãi lỗ tháng, công suất phòng, ADR và RevPAR. Có bảng tình trạng phòng và lịch bảo trì định kỳ với cảnh báo quá hạn. Giao diện trắng đen với mảng màu đỏ cam, giống một phần mềm quản lý khách sạn (PMS) đơn giản.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":[]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#121212,#f3ede9);--mut:light-dark(#5e5854,#a8a09a);--line:light-dark(#e5e0dc,#2f2724);--card:light-dark(#f6f3f1,#1b1512);--ac:#ff4a1c;--ac-ink:light-dark(#c8320e,#ff7a55);--soft:light-dark(#ffe4db,#3b190e);--ok:light-dark(#1d6b45,#5fc792);--hd:#111}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+h1,h2,h3{line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1.05}
+h2{font-size:22px;font-weight:800;margin:0 0 12px}
+h3{font-size:17px;font-weight:600;margin:0 0 8px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,32px)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;font-weight:600}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+button.ghost{border-color:var(--line)}
+button.danger{color:var(--ac-ink)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{min-height:auto}
+.top{background:var(--hd);color:#fff;position:sticky;top:0;z-index:5}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:10px}
+.brand{flex:1 1 220px;display:flex;flex-direction:column}
+.brand b{font-size:20px;font-weight:800}
+.sync{font-size:13px;color:#bbb}.sync.bad{color:#ff9a7f}.sync.ok::before{content:"● ";color:#5fc792}
+.month{display:flex;align-items:center;gap:6px}
+.month input{width:auto;background:#222;color:#fff;border-color:#444;color-scheme:dark}
+.month button,.top #install{border-color:#555;color:#fff;min-width:44px;padding:0 12px}
+.tabs{display:flex;gap:4px}
+.tabs a{color:#ccc;text-decoration:none;padding:12px 14px;font-weight:600;border-bottom:4px solid transparent;white-space:nowrap}
+.tabs a.on{color:#fff;border-color:var(--ac)}
+main{padding-block:24px 64px}
+.hero{background:var(--ac);color:#fff;margin-inline:calc(-1*clamp(16px,3vw,32px));padding:28px clamp(16px,3vw,32px) 0;margin-top:-24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:end}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero p{margin:8px 0 0;font-size:17px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:16px 20px;margin:24px 0}
+.kpi span{display:block;font-size:13px;opacity:.9}
+.kpi b{display:block;font-size:26px;font-weight:800;line-height:1.15}
+.kpi i{font-style:normal;font-size:13px;opacity:.9}
+.chart{display:flex;align-items:flex-end;gap:6px;height:280px;padding-top:24px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;gap:6px}
+.pair{display:flex;align-items:flex-end;gap:2px;width:100%;flex:1;justify-content:center;position:relative}
+.pair i{display:block;width:44%;max-width:22px;background:#fff;border-radius:3px 3px 0 0;position:relative}
+.pair i.e{background:var(--hd)}
+.pair i em{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;font-style:normal;font-weight:600;white-space:nowrap;padding-bottom:2px}
+.col small{font-size:12px;padding-bottom:8px}
+.col.cur small{font-weight:800;text-decoration:underline}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:32px;margin-top:32px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;margin-top:32px}
+.hbar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin:8px 0;font-size:15px}
+.hbar .t{height:22px;background:var(--card);border-radius:4px;overflow:hidden}
+.hbar .t i{display:block;height:100%;background:var(--ac)}
+.hbar .t i.k{background:var(--ink)}
+.hbar b{font-weight:600;text-align:end;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mut)}
+.box{border-top:3px solid var(--ink);padding-top:14px}
+.big{font-size:40px;font-weight:800;line-height:1}
+.alert{color:var(--ac-ink);font-weight:600}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 18px}
+.tools .sp{flex:1}
+.tools select,.tools input{width:auto;min-width:160px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:600;color:var(--mut);text-align:start;padding:8px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.x td{color:var(--mut);text-decoration:line-through}
+tfoot td{font-weight:800;border-bottom:0;border-top:2px solid var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--card);white-space:nowrap}
+.tag.ac{background:var(--soft);color:var(--ac-ink)}
+.tag.ok{color:var(--ok)}
+.empty{padding:32px;text-align:center;border:2px dashed var(--line);border-radius:12px;color:var(--mut)}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-bottom:36px}
+.room{text-align:start;padding:12px;min-height:96px;border:2px solid var(--line);border-radius:10px;display:flex;flex-direction:column;gap:2px;font-weight:400;background:var(--bg)}
+.room b{font-size:24px;font-weight:800;line-height:1}
+.room small{font-size:12px;color:var(--mut)}
+.room em{font-style:normal;font-size:13px;font-weight:600}
+.room.repair{border-color:var(--ac);background:var(--soft)}
+.room.repair em{color:var(--ac-ink)}
+.room.fixing{border-color:var(--ac);background:var(--ac);color:#fff}
+.room.fixing small{color:#fff}
+.room.ok em{color:var(--ok)}
+.room.todo{border-color:#d92d20;background:#d92d20;color:#fff}.room.todo small,.room.todo em{color:#fff}
+.room.doing{border-color:#d92d20;background:#fde8e6}.room.doing em{color:#b42318}
+.room.wait{border-color:var(--ok);border-style:dashed}.room.wait em{color:var(--ok)}
+.room.cok{border-color:var(--ok)}.room.cok em{color:var(--ok)}
+.room.off{opacity:.75}
+.room.hk-dirty{border-color:#d92d20;background:#fde8e6}.room.hk-dirty em{color:#b42318}
+.room.hk-cleaning{border-color:#f79009;background:#fff4e5}.room.hk-cleaning em{color:#b54708}
+.room.hk-clean{border-color:#12b76a;border-style:dashed}.room.hk-clean em{color:#027a48}
+.room.hk-inspected{border-color:#12b76a;background:#ecfdf3}.room.hk-inspected em{color:#027a48}
+.room.hk-repair{border-color:#667085;background:#f2f4f7}.room.hk-repair em{color:#344054}
+.cal{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 230px);margin-bottom:20px}
+.cal-in{position:relative;width:max-content}
+.cal-h,.cal-r{display:flex}
+.cal-h{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line)}
+.cal-n{position:sticky;left:0;z-index:2;width:150px;white-space:nowrap;overflow:hidden;flex:none;background:var(--bg);border-right:1px solid var(--line);padding:0 10px;display:flex;align-items:center;font-size:14px;gap:6px}
+.cal-n small{color:var(--mut);font-size:11px;text-transform:uppercase}
+.cal-h .cal-n{z-index:4}
+.cal-d{width:56px;flex:none;text-align:center;font-size:12px;padding:6px 0;line-height:1.3;color:var(--ink)}
+.cal-d b{display:block;font-size:15px}
+.cal-d.we{background:light-dark(#f1efed,#1f1916);color:var(--mut)}
+.cal-d.td{background:light-dark(#fff1ec,#3a1d14);color:var(--ac-ink)}
+.cal-r{height:34px;border-bottom:1px solid var(--line)}
+.cal-c{width:56px;flex:none;border-right:1px solid light-dark(#f0ecea,#221b18);cursor:pointer}
+.cal-c.we{background:light-dark(#f7f5f4,#18120f)}
+.cal-c:hover{background:var(--soft)}
+.cal-c.sel{background:light-dark(#ffd9cc,#5a2a1a);box-shadow:inset 0 0 0 1px var(--ac)}
+.cal.dragging{user-select:none;cursor:ew-resize}
+.cal-cells{position:relative;display:flex}
+.bk{position:absolute;top:4px;height:26px;border-radius:13px;color:#fff;font-size:13px;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;border:0;min-height:0;font-weight:500;text-align:start;justify-content:flex-start;z-index:1}
+.bk.in{background:#d9440f}.bk.fut{background:#1e88e5}.bk.out{background:#f2dd23;color:#222}.bk.ns{background:#9aa0a6;text-decoration:line-through}.bk.late{background:#1e88e5;box-shadow:inset 0 0 0 3px #ffb020}.bk.over{background:#8a1c0a;box-shadow:inset 0 0 0 3px #ffb020}
+.bk.pend{background:repeating-linear-gradient(45deg,#7aa9d8 0 6px,#5f95cc 6px 12px)}
+.bk.mt{background:#6b6f73;border-radius:4px}
+.cal-now{position:absolute;top:0;bottom:0;border-left:2px dashed #d92d20;z-index:2;pointer-events:none}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:0 0 12px}.legend i{display:inline-block;width:22px;height:12px;border-radius:6px;vertical-align:middle;margin-right:6px}
+.areas{display:grid;gap:12px;margin:12px 0}
+.area{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.area.miss{border-color:#d92d20}
+.area h4{margin:0 0 8px;display:flex;gap:8px;align-items:center;font-size:15px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.thumb{position:relative;width:96px;height:96px;border-radius:8px;overflow:hidden;background:var(--card)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb button{position:absolute;top:4px;right:4px;padding:0 6px;min-height:24px;font-size:12px}
+.upbtn{display:inline-flex;align-items:center;justify-content:center;width:96px;height:96px;border:2px dashed var(--line);border-radius:8px;cursor:pointer;font-size:13px;text-align:center;color:var(--mut)}
+.upbtn input{display:none}
+.meter{height:10px;border-radius:5px;background:var(--card);overflow:hidden;margin:6px 0}.meter i{display:block;height:100%;background:#d92d20}.meter i.full{background:var(--ok)}
+.mg td,.mg th{text-align:center;padding:4px}
+.mg th:first-child,.mg td:first-child{text-align:start;position:sticky;left:0;background:var(--bg);z-index:1}
+.mg th{white-space:normal;min-width:84px;font-size:12px;vertical-align:bottom}
+.cell{width:100%;min-height:40px;border:0;border-radius:6px;font-size:13px;font-weight:600;padding:2px 4px;background:var(--card)}
+.cell.over{background:var(--ac);color:#fff}
+.cell.soon{background:var(--soft);color:var(--ac-ink)}
+.cell.ok{background:var(--card);color:var(--ok)}
+.cell.none{background:repeating-linear-gradient(45deg,var(--card) 0 6px,var(--bg) 6px 12px);color:var(--mut)}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;gap:10px;align-items:baseline;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog form{padding:22px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px 16px;margin-top:16px}
+.fields label span{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.fields .wide{grid-column:1/-1}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--ac)}
+.preview{margin:14px 0 0;padding:10px 12px;background:var(--card);border-radius:8px;font-size:15px}
+.err{color:var(--ac-ink)}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.acts .sp{flex:1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;z-index:20;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.toast[hidden],.fields label[hidden]{display:none}
+.toast button{border-color:#fff;color:#fff;min-height:36px}
+.sec{margin-top:40px}
+.review{border:3px solid var(--ac);border-radius:12px;padding:16px;margin-bottom:28px}
+.badge{display:inline-block;margin-inline-start:6px;background:var(--ac);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
+.ckl{display:grid;gap:6px}.ck{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ck label{display:flex;gap:6px;align-items:center;min-height:36px;font-size:15px}.ck label.bad{color:var(--ac-ink)}.ck input[type=radio]{width:20px;height:20px;min-height:0;accent-color:var(--ac)}.ck input[name^=ckn_]{grid-column:1/-1;min-height:38px;font-size:15px}
+.banner{background:var(--soft);color:var(--ac-ink);padding:12px 16px;border-radius:10px;margin-bottom:20px;font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tfoot td::before{content:""}.hbar{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}.chart{height:220px}.pair i em{display:none}}
+@media(prefers-reduced-motion:no-preference){.hbar .t i,.pair i{transition:height .3s,width .3s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <div class="brand"><b id="hotelName">Vận hành khách sạn</b><span id="sync" class="sync">Đang tải dữ liệu…</span><span id="who" class="sync"></span></div>
+    <div class="month">
+      <button id="prevM" aria-label="Tháng trước">‹</button>
+      <input type="month" id="month" aria-label="Chọn tháng">
+      <button id="nextM" aria-label="Tháng sau">›</button>
+    </div>
+    <button id="install" hidden>Cài làm ứng dụng</button>
+  </div>
+  <nav class="wrap tabs scroll" id="tabs">
+    <a href="#tong-quan">Tổng quan</a><a href="#hom-nay">Hôm nay</a><a href="#lich-phong">Lịch phòng</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#cai-dat">Cài đặt</a>
+  </nav>
+</header>
+<main class="wrap" id="view"><p>Đang tải…</p></main>
+<dialog id="dlg"><form id="dlgForm" novalidate></form></dialog>
+<div id="toast" class="toast" hidden role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=new Intl.NumberFormat('vi-VN');
+const vnd=n=>nf.format(Math.round(n||0))+' ₫';
+const short=n=>{n=n||0;const a=Math.abs(n),s=n<0?'−':'';if(a>=1e9)return s+(a/1e9).toFixed(2).replace('.',',')+' tỷ';if(a>=1e6)return s+(a/1e6).toFixed(1).replace('.',',')+' tr';if(a>=1e3)return s+Math.round(a/1e3)+'k';return s+Math.round(a)};
+const pct=x=>(isFinite(x)?(x*100).toFixed(1).replace('.',','):'0')+'%';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dnum=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?Date.UTC(+m[1],m[2]-1,+m[3])/864e5:NaN};
+const dstr=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())};
+const fmtD=s=>s&&s.length>=10?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const parseMoney=v=>{if(typeof v==='number')return v;v=String(v||'').toLowerCase().replace(/\s|₫|đ|vnd/g,'');if(!v)return 0;const m=/^([\d.,]+)(tr|triệu|m|k|ng|nghìn|ngàn)$/.exec(v);if(m){const x=parseFloat(m[1].replace(',','.'));return Math.round(x*(/^(tr|triệu|m)$/.test(m[2])?1e6:1e3))}return Number(v.replace(/[^\d-]/g,''))||0};
+const parseDate=v=>{if(v instanceof Date&&!isNaN(v))return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());if(typeof v==='number'&&v>20000)return dstr(Math.floor(v)-25569);v=String(v??'').trim();let m;if(m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);if(m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(v))return(m[3].length==2?'20'+m[3]:m[3])+'-'+pad(m[2])+'-'+pad(m[1]);return''};
+const ymAdd=(ym,k)=>{let[y,m]=ym.split('-').map(Number);m+=k;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return y+'-'+pad(m)};
+const ymLabel=ym=>'Tháng '+Number(ym.slice(5))+'/'+ym.slice(0,4);
+
+/* ---------- state ---------- */
+const DEF={hotel:'Vận hành khách sạn',elecPrice:3500,cleanAreas:['Giường','Nhà vệ sinh','Sàn','Ban công','Mini bar','Khu vực bếp'],minPhotos:5,inspectList:['Máy lạnh: giá đỡ, cục nóng','Máy lạnh: bảng điều khiển, remote','Máy lạnh: làm lạnh, không chảy nước','Tường: sơn, ẩm mốc, vết bẩn','Ban công: cây xanh','Thiết bị điện tử: TV, đèn, ổ cắm'],channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Tiền điện','Tiền nước','Tiền wifi','Thuế VAT','Phí kế toán','Hoa hồng OTA','Tiền rác','Mua sắm: Amenity','Mua sắm: Đồ ăn sáng','Mua sắm khác','Giặt ủi','Bảo trì sửa chữa','Khác']};
+const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],guests:[]};
+const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests'];
+const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','lich-phong','doanh-thu','buong-phong','bao-tri']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri']}};
+let U=null,me=null,whoReady=false;const names={};
+const role=()=>{if(!whoReady)return null;if(!U||me?.isOwner)return'manager';const st=S.staff.find(x=>x.id===me?.id);return ROLES[st?.role]?st.role:null};
+const isMgr=()=>role()==='manager';
+async function resolveNames(ids){if(!U)return;ids=ids.filter(i=>i&&!(i in names));if(!ids.length)return;try{const ps=await U.profiles(ids);let ch=false;for(const i of ids){names[i]=ps[i]?.name||'';ch=true}if(ch)schedule()}catch(e){}}
+const nameOf=id=>names[id]||(id===me?.id?(me?.name||'Bạn'):'Người dùng');
+const PRI={high:'Gấp',normal:'Bình thường',low:'Không gấp'},IST={open:'Chưa sửa',fixing:'Đang sửa',done:'Đã sửa xong'};
+const openIssues=rid=>S.issues.filter(i=>i.room===rid&&i.status!=='done').sort((a,b)=>(a.priority==='high'?0:a.priority==='low'?2:1)-(b.priority==='high'?0:b.priority==='low'?2:1)||String(a.reported).localeCompare(b.reported));
+const roomState=rid=>{const o=openIssues(rid);return o.some(i=>i.status==='fixing')?'fixing':o.length?'repair':'ok'};
+const dueTxt=i=>{if(!i.due)return'';const n=dnum(i.due)-dnum(today());return n<0?'<span class="err">trễ '+(-n)+' ngày</span>':n===0?'<span class="err">hôm nay</span>':'còn '+n+' ngày'};
+const spanTxt=(a,b)=>{const n=dnum(b)-dnum(a);return isNaN(n)?'':n<=0?'trong ngày':n+' ngày'};
+const ageTxt=d=>{const n=dnum(today())-dnum(d);return isNaN(n)?'':n<=0?'hôm nay':n+' ngày trước'};
+const cfg=()=>({...DEF,...(S.config||{})});
+const chOf=id=>cfg().channels.find(c=>c.id===id);
+const chName=(id,b)=>chOf(id)?.name||b?.chName||id||'—';
+const chPct=id=>chOf(id)?.pct??0;
+const roomsSorted=()=>[...S.rooms].sort((a,b)=>String(a.no).localeCompare(String(b.no),'vi',{numeric:true}));
+const roomNo=id=>S.rooms.find(r=>r.id===id)?.no??'';
+const INS='inspect',insItem=()=>S.mitems.find(i=>i.id===INS),insEvery=r=>+r?.inspectEvery||+insItem()?.interval||14;
+const items=scope=>[...S.mitems].filter(i=>!scope||(i.scope||'room')===scope).sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(String(b.name),'vi'));
+const maintCat=()=>cfg().cats.find(c=>/bảo trì|sửa/i.test(c))||'Khác';
+let db=null,live=false,month=today().slice(0,7),cDate=today(),unClean=null,AS=null,busy=0;
+try{const m=localStorage.getItem('ks_month');if(/^\d{4}-\d{2}$/.test(m||''))month=m}catch(e){}
+
+function setSync(t,cls){const s=$('#sync');s.textContent=t;s.className='sync '+(cls||'')}
+async function getClaude(){for(let i=0;i<60&&!window.claude?.use;i++)await sleep(100);return window.claude?.use?window.claude:null}
+async function connect(){
+  const timer=setTimeout(()=>{if(!live)setSync('Chưa kết nối được dữ liệu, có thể đang xem bản cũ. Kiểm tra mạng.','bad')},10000);
+  const c=await getClaude();
+  try{db=c?await c.use('db'):null}catch(e){db=null}
+  if(!db){whoReady=true;clearTimeout(timer);setSync('Chế độ xem này không lưu được dữ liệu. Hãy mở app trong Claude khi đã đăng nhập.','bad');render();return}
+  try{U=c?await c.use('user'):null;me=U?await U.me():null}catch(e){U=null}whoReady=true;schedule();
+  const pending=new Set(['config',...COLS]);
+  const done=(k,snap)=>{if(!snap.metadata.fromCache&&pending.has(k)){pending.delete(k);if(!pending.size){live=true;clearTimeout(timer);setSync('Đã lưu tự động','ok')}}};
+  const fail=e=>{clearTimeout(timer);setSync('Mất kết nối dữ liệu ('+(e?.code||'lỗi')+'). Tải lại trang.','bad')};
+  db.doc('config/main').onSnapshot(s=>{S.config=s.exists?s.data():null;done('config',s);schedule()},fail);
+  subClean();try{AS=await c.use('assets')}catch(e){AS=null}
+  for(const k of COLS)db.collection(k).onSnapshot(q=>{const all=q.docs.map(d=>({...d.data(),id:d.id}));if(k==='bookings'||k==='expenses'){S[k]=all.filter(x=>x.review!=='pending');S[k==='bookings'?'pb':'pe']=all.filter(x=>x.review==='pending')}else S[k]=all;done(k,q);schedule()},fail);
+}
+function subClean(){if(!db)return;unClean?.();S.cleaning=[];const d=cDate;try{unClean=db.collection('cleaning').where('date','==',d).onSnapshot(q=>{if(d!==cDate)return;S.cleaning=q.docs.map(x=>({...x.data(),id:x.id}));schedule()},e=>toast('Không tải được danh sách dọn phòng ('+(e?.code||'lỗi')+')'))}catch(e){console.warn(e)}}
+async function retry(fn){try{return await fn()}catch(e){if(e?.code==='unavailable'||e?.code==='resource_exhausted'){await sleep(900+Math.random()*900);return fn()}throw e}}
+async function put(col,id,data,opt){
+  if(!db){toast('Chưa kết nối dữ liệu nên chưa lưu được.');throw new Error('nodb')}
+  const body={...data};delete body.id;
+  if((col==='bookings'||col==='expenses')&&!isMgr()&&!opt?.ops){body.review='pending';body.by=body.by||me?.id||''}
+  try{await retry(()=>db.collection(col).doc(id).set(body))}catch(e){toast(e?.code==='quota_exceeded'?'Hết dung lượng lưu trữ: '+e.message:'Lưu không được: '+(e?.message||e));throw e}
+}
+async function del(col,id){if(!db){toast('Chưa kết nối dữ liệu.');return}try{await retry(()=>db.collection(col).doc(id).delete())}catch(e){toast('Xóa không được: '+(e?.message||e))}}
+function removeUndo(col,item,msg){del(col,item.id).then(()=>toast(msg,()=>put(col,item.id,item).then(()=>toast('Đã khôi phục'))))}
+const saveCfg=patch=>put('config','main',{...cfg(),...patch});
+
+let tt;
+function toast(msg,undo){const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button id="undo">Hoàn tác</button>':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?9000:3500);if(undo)$('#undo').onclick=()=>{t.hidden=true;undo()}}
+
+/* ---------- calculations ---------- */
+function stats(ym){
+  const[y,m]=ym.split('-').map(Number),a=Date.UTC(y,m-1,1)/864e5,b=Date.UTC(y,m,1)/864e5,days=b-a,nR=S.rooms.length||18;
+  let gross=0,comm=0,nights=0,cnt=0,room=0,svc=0;const byCh={};
+  for(const k of S.bookings){
+    if(k.status==='cancelled')continue;
+    const ci=dnum(k.checkin),co=dnum(k.checkout),n=co-ci;if(!(n>0))continue;
+    const ov=Math.min(co,b)-Math.max(ci,a);if(ov<=0)continue;
+    const f=ov/n,g=(k.gross||0)*f,c=g*(k.pct||0)/100;
+    const sv=xtra(k)*f;gross+=g+sv;room+=g;svc+=sv;comm+=c;nights+=ov;if(ci>=a)cnt++;
+    const key=k.channel||'other',ch=byCh[key]||(byCh[key]={g:0,c:0,n:0,b:k});ch.g+=g+sv;ch.c+=c;ch.n+=ov;
+  }
+  let exp=0;const byCat={};
+  for(const e of S.expenses){if((e.date||'').slice(0,7)!==ym)continue;exp+=e.amount||0;const c=e.cat||'Khác';byCat[c]=(byCat[c]||0)+(e.amount||0)}
+  const net=gross-comm,cap=nR*days;
+  return{gross,comm,net,exp,profit:net-exp,nights,cnt,cap,occ:nights/cap,adr:nights?room/nights:0,revpar:room/cap,room,svc,byCh,byCat};
+}
+function elecAmt(k){const u=kwh(k);return u!=null?Math.round(u*(k.elecPrice??cfg().elecPrice)):0}
+function xtra(k){return(k.fee||0)+elecAmt(k)}
+function lastMap(){const m={};for(const l of S.mlog){const k=l.room+'|'+l.item;if(!m[k]||l.date>m[k])m[k]=l.date}return m}
+function due(last,interval,soon=14){
+  if(!last)return{cls:'none',txt:'Chưa ghi',left:-1e9};
+  const left=dnum(last)+(+interval||0)-dnum(today());
+  if(left<0)return{cls:'over',txt:'Quá '+(-left)+' ngày',left};
+  if(left<=soon)return{cls:'soon',txt:'Còn '+left+' ngày',left};
+  return{cls:'ok',txt:'Còn '+left+' ngày',left};
+}
+function maintSummary(){
+  const lm=lastMap(),out=[];
+  for(const it of items('room'))for(const r of S.rooms){const d=due(lm[r.id+'|'+it.id],it.id===INS?insEvery(r):it.interval,it.id===INS?2:14);out.push({it,r,d,last:lm[r.id+'|'+it.id]})}
+  for(const it of items('hotel')){const d=due(lm['_hotel|'+it.id],it.interval);out.push({it,r:null,d,last:lm['_hotel|'+it.id]})}
+  return out;
+}
+const hb=(label,v,max,txt,k)=>`<div class="hbar"><span>${esc(label)}</span><div class="t"><i class="${k||''}" style="width:${max>0?Math.max(0,v/max*100):0}%"></i></div><b>${txt}</b></div>`;
+const delta=(cur,prev,inv)=>{if(!prev)return'';const d=(cur-prev)/Math.abs(prev);const up=d>=0;return`<i>${up?'▲':'▼'} ${pct(Math.abs(d))} so với tháng trước</i>`};
+
+/* ---------- review (chờ duyệt) ---------- */
+const stripReview=x=>{const o={...x};delete o.review;delete o.id;o.approved=today();return o};
+function dupB(k){return S.bookings.find(x=>x.status!=='cancelled'&&((k.room&&x.room===k.room&&dnum(x.checkin)<dnum(k.checkout)&&dnum(k.checkin)<dnum(x.checkout))||(k.guest&&x.guest&&x.guest.toLowerCase()===k.guest.toLowerCase()&&x.checkin===k.checkin)))}
+function dupE(e){return S.expenses.find(x=>x.date===e.date&&x.amount===e.amount&&x.cat===e.cat)}
+function reviewBox(isB){
+  const L=isB?S.pb:S.pe;if(!L.length)return'';
+  const rows=[...L].sort((a,b)=>String(isB?a.checkin:a.date).localeCompare(isB?b.checkin:b.date));
+  const tot=rows.reduce((t,x)=>t+(isB?(x.gross||0)+xtra(x):(x.amount||0)),0),warn=rows.filter(x=>isB?dupB(x)||!x.room:dupE(x)).length;
+  const srcs=[...new Set(rows.map(x=>x.src).filter(Boolean))];
+  const mg=isMgr();
+  const act=x=>!mg?`<td><button class="sm ghost" data-act="${isB?'editB':'editE'}" data-id="${esc(x.id)}">Sửa</button></td>`:`<td style="white-space:nowrap"><button class="sm pri" data-act="${isB?'apB':'apE'}" data-id="${esc(x.id)}">Duyệt</button> <button class="sm ghost" data-act="${isB?'editB':'editE'}" data-id="${esc(x.id)}">Sửa</button> <button class="sm ghost danger" data-act="${isB?'rjB':'rjE'}" data-id="${esc(x.id)}">Bỏ</button></td>`;
+  const body=isB?rows.map(k=>{const n=dnum(k.checkout)-dnum(k.checkin),c=(k.gross||0)*(k.pct||0)/100,d=dupB(k);
+    return`<tr><td>${esc(fmtD(k.checkin))}</td><td>${esc(fmtD(k.checkout))}</td><td class="n">${n||''}</td><td>${esc(roomNo(k.room)||'—')}</td><td>${esc(k.guest||'')}${k.note?`<br><span class="note">${esc(k.note)}</span>`:''}${elecTxt(k)}<br>${stayTag(k)}</td><td>${esc(chName(k.channel,k))}</td><td class="n">${nf.format(k.gross||0)}${k.fee?`<br><span class="note">+ Phí DV ${nf.format(k.fee)}</span>`:''}</td>${mg?`<td class="n">${nf.format(Math.round((k.gross||0)-c+xtra(k)))}</td>`:''}<td>${d?`<span class="tag ac">Có thể trùng: ${esc(d.guest||'')} ${esc(fmtD(d.checkin))}</span>`:!k.room?'<span class="tag ac">Chưa rõ phòng</span>':k.status==='cancelled'?'<span class="tag">Đơn hủy</span>':'<span class="tag ok">Ổn</span>'}</td>${act(k)}</tr>`}).join('')
+   :rows.map(e=>{const d=dupE(e);return`<tr><td>${esc(fmtD(e.date))}</td><td>${esc(e.cat)}</td><td>${esc(e.desc||'')}</td><td class="n">${nf.format(e.amount||0)}</td><td>${d?'<span class="tag ac">Có thể trùng</span>':'<span class="tag ok">Ổn</span>'}</td>${act(e)}</tr>`}).join('');
+  return`<section class="review"><div class="tools" style="margin-bottom:10px"><div><h2 style="margin:0">${mg?'Chờ anh duyệt':'Chờ quản lý duyệt'}: ${rows.length} ${isB?'đặt phòng':'khoản chi'}</h2><p class="note" style="margin:4px 0 0">${mg?'Tổng '+vnd(tot)+(srcs.length?' · từ file '+esc(srcs.join(', ')):'')+'. ':''}Chưa duyệt thì chưa tính vào báo cáo.${warn?` <b class="err">${warn} dòng cần xem kỹ.</b>`:''}</p></div><span class="sp"></span>
+    ${mg?`<button class="pri" data-act="${isB?'apAllB':'apAllE'}">Duyệt tất cả${warn?' dòng ổn':''}</button><button class="ghost danger" data-act="${isB?'rjAllB':'rjAllE'}">Bỏ tất cả</button>`:''}</div>
+    <div class="scroll"><table class="stack"><thead><tr>${isB?`<th>Nhận</th><th>Trả</th><th class="n">Đêm</th><th>Phòng</th><th>Khách</th><th>Kênh</th><th class="n">${mg?'Tổng tiền':'Giá phòng'}</th>${mg?'<th class="n">Thực nhận</th>':''}`:'<th>Ngày</th><th>Hạng mục</th><th>Nội dung</th><th class="n">Số tiền</th>'}<th>Kiểm tra</th><th></th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+}
+async function approve(col,ids){let n=0;for(const id of ids){const x=(col==='bookings'?S.pb:S.pe).find(y=>y.id===id);if(!x)continue;try{await put(col,id,stripReview(x));n++}catch(e){}}toast('Đã duyệt '+n+' dòng')}
+async function rejectMany(col,ids){const L=(col==='bookings'?S.pb:S.pe).filter(x=>ids.includes(x.id));for(const x of L)await del(col,x.id);
+  toast('Đã bỏ '+L.length+' dòng',async()=>{for(const x of L)await put(col,x.id,x);toast('Đã khôi phục')})}
+
+/* ---------- views ---------- */
+const V={};
+V['tong-quan']={shell:()=>'<div id="body"></div>',body(){
+  const s=stats(month),p=stats(ymAdd(month,-1)),c=cfg();
+  const months=[...Array(12)].map((_,i)=>ymAdd(month,i-11)),ms=months.map(stats);
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.net,x.exp)));
+  const chart=months.map((ym,i)=>{const x=ms[i],last=i===11;return`<div class="col${last?' cur':''}"><div class="pair"><i style="height:${x.net/mx*100}%">${last?'<em>Thu</em>':''}</i><i class="e" style="height:${x.exp/mx*100}%">${last?'<em>Chi</em>':''}</i></div><small>T${Number(ym.slice(5))}</small></div>`}).join('');
+  const chs=Object.entries(s.byCh).sort((a,b)=>b[1].g-a[1].g),cmax=Math.max(1,...chs.map(x=>x[1].g));
+  const cats=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]),kmax=Math.max(1,...cats.map(x=>x[1]));
+  const ms2=maintSummary(),over=ms2.filter(x=>x.d.cls==='over'),soon=ms2.filter(x=>x.d.cls==='soon'),none=ms2.filter(x=>x.d.cls==='none');
+  const bad=roomsSorted().filter(r=>roomState(r.id)!=='ok'),nIss=S.issues.filter(i=>i.status!=='done').length;
+  const t=dnum(today()),act=S.bookings.filter(b=>b.status!=='cancelled');
+  const inHouse=act.filter(b=>stayOf(b)==='in'),cin=act.filter(b=>dnum(b.checkin)===t),cout=act.filter(b=>dnum(b.checkout)===t);
+  const who=b=>esc((roomNo(b.room)?'P.'+roomNo(b.room)+' · ':'')+(b.guest||'Khách')+' · '+chName(b.channel,b));
+  return`${S.pb.length||S.pe.length?`<div class="banner" style="margin-top:12px">Có ${S.pb.length?S.pb.length+' đặt phòng':''}${S.pb.length&&S.pe.length?' và ':''}${S.pe.length?S.pe.length+' khoản chi':''} đang chờ anh duyệt. <a href="#${S.pb.length?'doanh-thu':'chi-phi'}">Xem và duyệt</a></div>`:''}${!S.bookings.length&&!S.expenses.length?'<div class="banner" style="margin-top:12px">Chưa có số liệu. Vào Doanh thu để thêm đặt phòng, hoặc dán bảng từ Excel.</div>':''}
+  <section class="hero">
+    <div>
+      <h1>${esc(ymLabel(month))}: ${s.profit>=0?'lãi':'lỗ'} ${esc(short(Math.abs(s.profit)))}</h1>
+      <p>Doanh thu sau hoa hồng ${vnd(s.net)} trừ chi phí ${vnd(s.exp)}.</p>
+      <div class="kpis">
+        <div class="kpi"><span>Doanh thu gộp</span><b>${short(s.gross)}</b>${delta(s.gross,p.gross)}</div>
+        <div class="kpi"><span>Hoa hồng OTA</span><b>${short(s.comm)}</b><i>${s.gross?pct(s.comm/s.gross)+' doanh thu':''}</i></div>
+        <div class="kpi"><span>Chi phí</span><b>${short(s.exp)}</b>${delta(s.exp,p.exp)}</div>
+        <div class="kpi"><span>Công suất phòng</span><b>${pct(s.occ)}</b><i>${s.nights}/${s.cap} đêm phòng</i></div>
+        <div class="kpi"><span>Giá TB/đêm (ADR)</span><b>${short(s.adr)}</b>${delta(s.adr,p.adr)}</div>
+        <div class="kpi"><span>RevPAR</span><b>${short(s.revpar)}</b><i>doanh thu / phòng / đêm</i></div>
+      </div>
+    </div>
+    <div class="chart" role="img" aria-label="Doanh thu thuần và chi phí 12 tháng">${chart}</div>
+  </section>
+  <div class="grid3">
+    <div class="box"><h3>Hôm nay ${esc(fmtD(today()))}</h3><div class="big">${inHouse.length}<small style="font-size:18px">/${S.rooms.length||18}</small></div><p class="note">phòng đang có khách</p>
+      <p><b>Nhận phòng (${cin.length})</b><br>${cin.map(who).join('<br>')||'<span class="note">Không có</span>'}</p>
+      <p><b>Trả phòng (${cout.length})</b><br>${cout.map(who).join('<br>')||'<span class="note">Không có</span>'}</p></div>
+    <div class="box"><h3>Bảo trì</h3><div class="big ${over.length?'alert':''}">${over.length}</div><p class="note">việc quá hạn${soon.length?' · '+soon.length+' việc đến hạn trong 14 ngày':''}${none.length?' · '+none.length+' việc chưa có ngày làm gần nhất':''}</p>
+      <ul class="list">${over.slice().sort((a,b)=>a.d.left-b.d.left).slice(0,5).map(x=>`<li><span>${esc(x.r?'P.'+x.r.no:'Toàn KS')} · ${esc(x.it.name)}</span><span class="tag ac">${esc(x.d.txt)}</span></li>`).join('')}</ul>
+      <p><a href="#bao-tri">Mở lịch bảo trì</a></p></div>
+    <div class="box"><h3>Phòng cần sửa</h3><div class="big ${bad.length?'alert':''}">${bad.length}</div><p class="note">phòng có vấn đề chưa xử lý xong · tổng ${nIss} vấn đề</p>
+      <ul class="list">${bad.map(r=>{const o=openIssues(r.id);return`<li><span><b>P.${esc(r.no)}</b> ${esc(o.map(i=>i.title).join('; '))}</span><span class="tag ac">${o.length} vấn đề</span></li>`}).join('')}</ul></div>
+  </div>
+  <div class="grid2">
+    <div class="box"><h2>Doanh thu theo kênh</h2>${chs.length?chs.map(([id,x])=>hb(chName(id,x.b),x.g,cmax,short(x.g)+(x.c?` <span class="note">−${short(x.c)}</span>`:''))).join(''):'<p class="note">Chưa có đặt phòng tháng này.</p>'}
+      ${chs.length?`<p class="note">Số sau dấu trừ là hoa hồng. Doanh thu được chia theo số đêm ở trong tháng.</p>`:''}</div>
+    <div class="box"><h2>Chi phí theo hạng mục</h2>${cats.length?cats.map(([k,v])=>hb(k,v,kmax,short(v),'k')).join(''):'<p class="note">Chưa có chi phí tháng này.</p>'}</div>
+  </div>`}};
+
+V['doanh-thu']={shell:()=>`<div id="rv"></div><div class="tools"><button class="pri" data-act="addB">+ Thêm đặt phòng</button>${isMgr()?'<button class="ghost" data-act="impB">Nhập từ Excel</button><button class="ghost" data-act="expB">Tải file Excel</button>':'<span class="note">Đặt phòng bạn nhập sẽ chờ quản lý duyệt.</span>'}<span class="sp"></span>
+  <select id="fCh" aria-label="Lọc kênh"><option value="">Tất cả kênh</option></select><input id="fQ" type="search" placeholder="Tìm khách, phòng…" aria-label="Tìm"></div><div id="body"></div>`,
+  init(){const sel=$('#fCh');sel.innerHTML='<option value="">Tất cả kênh</option>'+cfg().channels.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');sel.onchange=$('#fQ').oninput=()=>schedule()},
+  body(){
+    const[y,m]=month.split('-').map(Number),a=Date.UTC(y,m-1,1)/864e5,b=Date.UTC(y,m,1)/864e5;
+    const fc=$('#fCh')?.value||'',q=($('#fQ')?.value||'').toLowerCase();
+    const rows=S.bookings.filter(k=>dnum(k.checkin)<b&&dnum(k.checkout)>a).filter(k=>!fc||k.channel===fc).filter(k=>!q||[k.guest,roomNo(k.room),k.note,chName(k.channel,k)].join(' ').toLowerCase().includes(q)).sort((x,y)=>String(x.checkin).localeCompare(y.checkin));
+    const s=stats(month),chs=Object.entries(s.byCh).sort((x,y)=>y[1].g-x[1].g);
+    let tg=0,tc=0;
+    const tr=rows.map(k=>{const n=dnum(k.checkout)-dnum(k.checkin),c=(k.gross||0)*(k.pct||0)/100;if(k.status!=='cancelled'){tg+=(k.gross||0)+xtra(k);tc+=c}
+      return`<tr class="${k.status==='cancelled'?'x':''}"><td>${esc(fmtD(k.checkin))}</td><td>${esc(fmtD(k.checkout))}</td><td class="n">${n||''}</td><td>${esc(roomNo(k.room)||'—')}</td><td>${esc(k.guest||'')}${k.note?`<br><span class="note">${esc(k.note)}</span>`:''}${elecTxt(k)}<br>${stayTag(k)}</td><td>${esc(chName(k.channel,k))}</td><td class="n">${nf.format(k.gross||0)}${k.fee?`<br><span class="note">+ Phí DV ${nf.format(k.fee)}</span>`:''}</td><td class="n">${nf.format(Math.round(c))}<br><span class="note">${esc(k.pct||0)}%</span></td><td class="n"><b>${nf.format(Math.round((k.gross||0)-c+xtra(k)))}</b></td><td>${k.status==='cancelled'?'<span class="tag">Đã hủy</span>':payTag(k)}</td><td><button class="sm ghost" data-act="editB" data-id="${esc(k.id)}">Sửa</button></td></tr>`}).join('');
+    if(!isMgr())return rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nhận</th><th>Trả</th><th class="n">Đêm</th><th>Phòng</th><th>Khách</th><th>Kênh</th><th class="n">Giá phòng</th><th>Thu tiền</th><th></th></tr></thead><tbody>${rows.map(k=>`<tr class="${k.status==='cancelled'?'x':''}"><td>${esc(fmtD(k.checkin))}</td><td>${esc(fmtD(k.checkout))}</td><td class="n">${dnum(k.checkout)-dnum(k.checkin)}</td><td>${esc(roomNo(k.room)||'—')}</td><td>${esc(k.guest||'')}${elecTxt(k)}<br>${stayTag(k)}</td><td>${esc(chName(k.channel,k))}</td><td class="n">${nf.format(k.gross||0)}${k.fee?`<br><span class="note">+ Phí DV ${nf.format(k.fee)}</span>`:''}</td><td>${payTag(k)}</td><td><button class="sm ghost" data-act="editB" data-id="${esc(k.id)}">Sửa</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Chưa có đặt phòng trong ${esc(ymLabel(month).toLowerCase())}.</div>`;
+    return`<div class="grid3" style="margin:0 0 28px">
+      <div class="box"><h3>Doanh thu gộp ${esc(ymLabel(month).toLowerCase())}</h3><div class="big">${short(s.gross)}</div><p class="note">${s.nights} đêm phòng · ${s.cnt} lượt nhận phòng${s.svc?' · gồm phí dịch vụ và tiền điện '+vnd(s.svc):''}</p></div>
+      <div class="box"><h3>Thực nhận sau hoa hồng</h3><div class="big">${short(s.net)}</div><p class="note">Hoa hồng OTA ${vnd(s.comm)}</p></div>
+      <div class="box"><h3>Theo kênh</h3>${chs.map(([id,x])=>`<div class="hbar" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(chName(id,x.b))} · ${x.n} đêm</span><b>${short(x.g-x.c)}</b></div>`).join('')||'<p class="note">Chưa có</p>'}</div></div>
+    ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Nhận</th><th>Trả</th><th class="n">Đêm</th><th>Phòng</th><th>Khách</th><th>Kênh</th><th class="n">Tổng tiền</th><th class="n">Hoa hồng</th><th class="n">Thực nhận</th><th>Thu tiền</th><th></th></tr></thead><tbody>${tr}</tbody>
+      <tfoot><tr><td colspan="6">Tổng ${rows.length} đặt phòng (không tính đơn hủy)</td><td class="n">${nf.format(tg)}</td><td class="n">${nf.format(Math.round(tc))}</td><td class="n">${nf.format(Math.round(tg-tc))}</td><td colspan="2"></td></tr></tfoot></table></div>
+      <p class="note">Danh sách gồm các đặt phòng có đêm ở trong tháng. Ô tổng ở trên chỉ tính phần đêm nằm trong tháng, nên có thể khác dòng tổng của bảng.</p>`
+      :`<div class="empty">Chưa có đặt phòng nào trong ${esc(ymLabel(month).toLowerCase())}${fc||q?' khớp bộ lọc':''}.<br><br><button class="pri" data-act="addB">+ Thêm đặt phòng</button></div>`}`}};
+
+V['chi-phi']={shell:()=>`<div id="rv"></div><div class="tools"><button class="pri" data-act="addE">+ Thêm chi phí</button><button class="ghost" data-act="copyFixed">Chép khoản cố định tháng trước</button><button class="ghost" data-act="impE">Nhập từ Excel</button><button class="ghost" data-act="expE">Tải file Excel</button><span class="sp"></span>
+  <select id="fCat" aria-label="Lọc hạng mục"></select></div><div id="body"></div>`,
+  init(){const sel=$('#fCat');sel.innerHTML='<option value="">Tất cả hạng mục</option>'+[...new Set([...cfg().cats,...S.expenses.map(e=>e.cat).filter(Boolean)])].map(c=>`<option>${esc(c)}</option>`).join('');sel.onchange=()=>schedule()},
+  body(){
+    const fc=$('#fCat')?.value||'',s=stats(month),p=stats(ymAdd(month,-1));
+    const rows=S.expenses.filter(e=>(e.date||'').slice(0,7)===month&&(!fc||e.cat===fc)).sort((a,b)=>String(b.date).localeCompare(a.date));
+    const cats=Object.entries(s.byCat).sort((a,b)=>b[1]-a[1]),mx=Math.max(1,...cats.map(x=>x[1]));
+    const tot=rows.reduce((t,e)=>t+(e.amount||0),0);
+    return`<div class="grid2" style="margin:0 0 28px"><div class="box"><h3>Tổng chi ${esc(ymLabel(month).toLowerCase())}</h3><div class="big">${short(s.exp)}</div><p class="note">${p.exp?'Tháng trước '+vnd(p.exp):''}${s.net?' · Chi phí bằng '+pct(s.exp/s.net)+' doanh thu thuần':''}</p></div>
+      <div class="box"><h3>Theo hạng mục</h3>${cats.map(([k,v])=>hb(k,v,mx,short(v),'k')).join('')||'<p class="note">Chưa có</p>'}${s.comm?`<p class="note">Hoa hồng OTA tháng này là ${vnd(s.comm)}. App đã tự trừ khoản này trong doanh thu nên không tính lại ở đây.</p>`:''}</div></div>
+    ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Ngày</th><th>Hạng mục</th><th>Nội dung</th><th>Thanh toán</th><th class="n">Số tiền</th><th></th></tr></thead><tbody>
+      ${rows.map(e=>`<tr><td>${esc(fmtD(e.date))}</td><td>${esc(e.cat)}${e.fixed?' <span class="tag">Cố định</span>':''}</td><td>${esc(e.desc||'')}</td><td>${esc(e.pay||'')}</td><td class="n"><b>${nf.format(e.amount||0)}</b></td><td><button class="sm ghost" data-act="editE" data-id="${esc(e.id)}">Sửa</button></td></tr>`).join('')}
+      </tbody><tfoot><tr><td colspan="4">Tổng ${rows.length} khoản</td><td class="n">${nf.format(tot)}</td><td></td></tr></tfoot></table></div>`
+      :`<div class="empty">Chưa có chi phí trong ${esc(ymLabel(month).toLowerCase())}${fc?' thuộc hạng mục này':''}.<br><br><button class="pri" data-act="addE">+ Thêm chi phí</button></div>`}`}};
+
+V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="bulkM">Ghi nhận bảo trì hàng loạt</button><span class="sp"></span><button class="ghost" data-act="issNew">+ Ghi vấn đề phòng</button><span class="note">Bấm vào phòng để xem và thêm vấn đề. Bấm vào ô lịch để ghi nhận đã làm.</span></div><div id="body"></div>`,
+  body(){
+    const rs=roomsSorted(),ri=items('room').filter(i=>i.id!==INS),hi=items('hotel'),lm=lastMap(),all=maintSummary();
+    const cnt={ok:0,repair:0,fixing:0};rs.forEach(r=>cnt[roomState(r.id)]++);const iss=S.issues.filter(i=>i.status!=='done').sort((a,b)=>(a.priority==='high'?0:a.priority==='low'?2:1)-(b.priority==='high'?0:b.priority==='low'?2:1)||String(a.reported).localeCompare(b.reported));
+    const up=all.filter(x=>x.d.cls!=='ok').sort((a,b)=>a.d.left-b.d.left).slice(0,14);
+    const logs=[...S.mlog].sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,20);
+    const stLabel={ok:'Tốt',repair:'Cần sửa',fixing:'Đang sửa'};
+    if(!rs.length)return'<div class="empty">Chưa có danh sách phòng. Vào <a href="#cai-dat">Cài đặt</a> để thêm phòng.</div>';
+    const ins=rs.map(r=>{const l=lm[r.id+'|'+INS],ev=insEvery(r),d=due(l,ev,2);return{r,l,ev,d,done:d.cls==='ok'||d.cls==='soon'}}),insNo=ins.filter(x=>!x.done).sort((a,b)=>a.d.left-b.d.left),insOk=ins.filter(x=>x.done).sort((a,b)=>a.d.left-b.d.left);
+    const insTile=x=>`<button class="room ${x.done?'ok':'repair'}" data-act="insp" data-id="${esc(x.r.id)}"><b>${esc(x.r.no)}</b><small>Mỗi ${x.ev} ngày</small><em>${x.done?(dnum(today())-dnum(x.l)===0?'Kiểm hôm nay':'Kiểm '+(dnum(today())-dnum(x.l))+' ngày trước'):x.l?'Quá hạn '+(-x.d.left)+' ngày':'Chưa kiểm tra lần nào'}</em><small>${x.l?'Lần cuối '+esc(fmtD(x.l)):''}${x.done?' · hạn '+esc(fmtD(dstr(dnum(x.l)+x.ev))):''}</small></button>`;
+    return`<h2>Kiểm tra phòng định kỳ</h2><p class="note" style="margin-top:-6px"><b class="${insNo.length?'alert':''}">${insNo.length} phòng chưa kiểm tra</b> · ${insOk.length} phòng đã kiểm tra trong lịch. Bấm vào phòng để ghi nhận đã kiểm tra. Đổi lịch riêng cho từng phòng trong Cài đặt.</p>
+    ${insNo.length?`<h3>Chưa kiểm tra hoặc quá hạn (${insNo.length})</h3><div class="rooms">${insNo.map(insTile).join('')}</div>`:''}
+    ${insOk.length?`<h3>Đã kiểm tra (${insOk.length})</h3><div class="rooms">${insOk.map(insTile).join('')}</div>`:''}
+    <h2>Tình trạng ${rs.length} phòng</h2><p class="note" style="margin-top:-6px">${cnt.ok} tốt · ${cnt.repair} cần sửa · ${cnt.fixing} đang sửa</p>
+    <div class="rooms">${rs.map(r=>{const st=roomState(r.id),oi=openIssues(r.id);const od=ri.filter(it=>due(lm[r.id+'|'+it.id],it.interval).cls==='over').length;
+      return`<button class="room ${st}" data-act="room" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small><em>${st==='ok'?'Tốt':oi.length+' vấn đề'+(st==='fixing'?' · đang sửa':'')}${od?` · ${od} việc bảo trì quá hạn`:''}</em>${oi.slice(0,2).map(i=>`<small>• ${esc(i.title)}</small>`).join('')}${oi.length>2?`<small>+${oi.length-2} vấn đề khác</small>`:''}</button>`}).join('')}</div>
+    <h2>Vấn đề đang chờ xử lý (${iss.length})</h2>
+    ${iss.length?`<div class="scroll" style="margin-bottom:36px"><table class="stack"><thead><tr><th>Phòng</th><th>Vấn đề</th><th>Mức độ</th><th>Ngày hư</th><th>Bắt đầu sửa</th><th>Dự kiến xong</th><th>Tình trạng</th><th></th></tr></thead><tbody>${iss.map(i=>`<tr><td><b>${esc(roomNo(i.room)||'?')}</b></td><td>${esc(i.title)}${i.note?`<br><span class="note">${esc(i.note)}</span>`:''}</td><td>${i.priority==='high'?'<span class="tag ac">Gấp</span>':esc(PRI[i.priority]||'Bình thường')}</td><td>${esc(fmtD(i.reported))}<br><span class="note">${esc(ageTxt(i.reported))}</span></td><td>${i.started?esc(fmtD(i.started)):'<span class="note">—</span>'}</td><td>${i.due?esc(fmtD(i.due))+'<br><span class="note">'+dueTxt(i)+'</span>':'<span class="note">—</span>'}</td><td>${i.status==='fixing'?'<span class="tag ac">Đang sửa</span>':'<span class="tag">Chưa sửa</span>'}</td><td style="white-space:nowrap">${i.status!=='fixing'?`<button class="sm ghost" data-act="issStart" data-id="${esc(i.id)}">Bắt đầu sửa</button> `:''}<button class="sm pri" data-act="issDone" data-id="${esc(i.id)}">Xong</button> <button class="sm ghost" data-act="issEdit" data-id="${esc(i.id)}">Sửa</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note" style="margin-bottom:36px">Không có vấn đề nào đang mở. Bấm vào một phòng để ghi vấn đề mới.</p>'}
+    <h2>Lịch bảo trì định kỳ</h2>
+    ${ri.length?`<div class="scroll"><table class="mg"><thead><tr><th>Phòng</th>${ri.map(it=>`<th>${esc(it.name)}<br><span class="note">${esc(it.interval)} ngày</span></th>`).join('')}</tr></thead><tbody>
+      ${rs.map(r=>`<tr><td><b>${esc(r.no)}</b></td>${ri.map(it=>{const l=lm[r.id+'|'+it.id],d=due(l,it.interval);return`<td><button class="cell ${d.cls}" data-act="done" data-id="${esc(r.id+'|'+it.id)}" title="${esc(it.name+' – lần gần nhất: '+fmtD(l))}">${esc(d.txt)}</button></td>`}).join('')}</tr>`).join('')}
+    </tbody></table></div>`:'<p class="note">Chưa có hạng mục bảo trì theo phòng. Thêm trong Cài đặt.</p>'}
+    <div class="grid3">
+      <div class="box"><h3>Việc chung toàn khách sạn</h3><ul class="list">${hi.map(it=>{const l=lm['_hotel|'+it.id],d=due(l,it.interval);return`<li><span>${esc(it.name)}<br><span class="note">Mỗi ${esc(it.interval)} ngày · lần cuối ${esc(fmtD(l))}</span></span><button class="cell ${d.cls}" style="width:auto;padding:0 10px" data-act="done" data-id="${esc('_hotel|'+it.id)}">${esc(d.txt)}</button></li>`}).join('')||'<li class="note">Chưa có</li>'}</ul></div>
+      <div class="box"><h3>Cần làm sớm nhất</h3><ul class="list">${up.map(x=>`<li><span>${esc(x.r?'P.'+x.r.no:'Toàn KS')} · ${esc(x.it.name)}</span><span class="tag ${x.d.cls==='none'?'':'ac'}">${esc(x.d.txt)}</span></li>`).join('')||'<li class="note">Mọi việc đều đúng hạn.</li>'}</ul></div>
+      <div class="box"><h3>Đã làm gần đây</h3><ul class="list">${logs.map(l=>{const it=S.mitems.find(i=>i.id===l.item);return`<li><span>${esc(fmtD(l.date))} · ${esc(l.room==='_hotel'?'Toàn KS':'P.'+roomNo(l.room))} · ${esc(it?.name||'Hạng mục đã xóa')}${l.cost?' · '+short(l.cost):''}${l.note?`<br><span class="note">${esc(l.note)}</span>`:''}</span><button class="sm ghost danger" data-act="delLog" data-id="${esc(l.id)}">Xóa</button></li>`}).join('')||'<li class="note">Chưa có</li>'}</ul></div>
+    </div>`}};
+
+const CT={checkout:'Khách trả phòng',stay:'Khách ở tiếp (dọn nhẹ)',deep:'Tổng vệ sinh'},CS={todo:'Cần dọn',doing:'Đang dọn',done:'Chờ duyệt ảnh',ok:'Đã duyệt'};
+const canAssign=()=>role()==='manager'||role()==='reception';
+const cleanOf=rid=>S.cleaning.find(c=>c.room===rid);
+const cid=rid=>cDate+'_'+rid;
+const ST={booked:'Đã đặt, chưa đến',in:'Đang ở',out:'Đã trả phòng',noshow:'Không đến'};
+const stayOf=k=>k.status==='cancelled'?'cancel':k.stay||(dnum(k.checkout)<dnum(today())?'out':'booked');
+const stayFlag=k=>{const st=stayOf(k),t=dnum(today());return st==='booked'&&dnum(k.checkin)<t?'late':st==='booked'&&dnum(k.checkin)===t?'arr':st==='in'&&dnum(k.checkout)<t?'over':st==='in'&&dnum(k.checkout)===t?'dep':''};
+const stayTag=k=>{const st=stayOf(k),f=stayFlag(k);return st==='cancel'?'':`<span class="tag ${st==='in'?'ac':st==='noshow'?'':st==='out'?'ok':''}">${esc(ST[st])}</span>${f==='late'?' <span class="tag ac">Quá ngày đến</span>':f==='over'?' <span class="tag ac">Quá hạn trả</span>':f==='arr'?' <span class="tag">Đến hôm nay</span>':f==='dep'?' <span class="tag">Trả hôm nay</span>':''}`};
+const isApt=k=>k.kind?k.kind==='month':k.meterIn>0;
+const kwh=k=>{const e=k.meterOut>0?k.meterOut:Math.max(0,...(k.bills||[]).map(b=>+b.meterTo||0));return isApt(k)&&k.meterIn>0&&e>=k.meterIn&&e>0?e-k.meterIn:null};
+const elecTxt=k=>{if(!isApt(k))return'';if(!(k.meterIn>0||k.meterOut>0))return'<br><span class="note">Căn hộ theo tháng · chưa ghi số điện</span>';const u=kwh(k);return`<br><span class="note">Điện: ${nf.format(k.meterIn||0)}${k.meterOut>0?' → '+nf.format(k.meterOut):' (chưa ghi số trả)'}${u!=null?' · '+nf.format(u)+' kWh · '+nf.format(Math.round(u*(k.elecPrice??cfg().elecPrice)))+'đ':''}</span>`};
+const outRooms=d=>[...new Set([...S.bookings,...S.pb].filter(b=>b.status!=='cancelled'&&b.checkout===d&&b.room).map(b=>b.room))];
+let dDate=today();
+V['hom-nay']={shell:()=>`<div id="body"></div>`,
+  body(){
+    const t=today(),td=dnum(t),rs=roomsSorted(),all=[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room),mgr=isMgr();
+    const arr=all.filter(k=>stayOf(k)==='booked'&&dnum(k.checkin)<=td).sort((a,b)=>a.checkin.localeCompare(b.checkin));
+    const dep=all.filter(k=>stayOf(k)==='in'&&dnum(k.checkout)<=td);
+    const inh=all.filter(k=>stayOf(k)==='in'&&dnum(k.checkout)>td);
+    const owe=all.filter(k=>stayOf(k)!=='noshow'&&!(isApt(k)&&stayOf(k)==='in')&&(stayOf(k)!=='booked'||dnum(k.checkin)<=td)&&balOf(k)>0&&dnum(k.checkin)>=td-120).sort((a,b)=>balOf(b)-balOf(a));
+    const bills=[];all.filter(isApt).forEach(k=>(k.bills||[]).forEach(b=>{if(billPaid(k,b)<b.total)bills.push({k,b})}));
+    const needRead=all.filter(k=>isApt(k)&&stayOf(k)==='in'&&td-dnum((k.bills||[]).slice(-1)[0]?.to||k.checkin)>=28);
+    const pays=[];all.concat(S.bookings.filter(k=>k.status==='cancelled')).forEach(k=>(k.payments||[]).forEach(p=>{if(p.date===t)pays.push({k,p})}));
+    const byM={};pays.forEach(({p})=>byM[p.method||'Khác']=(byM[p.method||'Khác']||0)+(p.type==='refund'?-1:1)*(p.amount||0));
+    const hkN={};rs.forEach(r=>{const h=roomHK(r);hkN[h]=(hkN[h]||0)+1});
+    const floors={};rs.forEach(r=>{const f=String(r.no).length>2?String(r.no).slice(0,-2):'?';(floors[f]=floors[f]||[]).push(r)});
+    const row=(k,btn)=>`<tr><td><b>${esc(roomNo(k.room))}</b></td><td><a href="#" data-act="bkView" data-id="${esc(k.id)}">${esc(k.guest||'Khách')}</a>${isApt(k)?' 🏠':''}<br><span class="note">${esc(chName(k.channel,k))} · ${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}</span></td><td>${payTag(k)}${guestsOf(k).length?'':'<br><span class="tag">Chưa có giấy tờ</span>'}</td><td class="n">${btn}</td></tr>`;
+    const tile=r=>{const h=roomHK(r),k=inHouseOf(r.id),a=arr.find(x=>x.room===r.id),d=k&&dnum(k.checkout)<=td;
+      return`<button class="room hk-${h}" data-act="hkSet" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small><em>${esc(HK[h])}</em><small>${k?'👤 '+esc(k.guest||'Khách')+(d?' · trả hôm nay':''):'Trống'}</small>${a?`<small>➜ Đến: ${esc(a.guest||'')}</small>`:''}</button>`};
+    const decl=declRows(dDate),noDoc=decl.filter(x=>!x.g).length;
+    return`<p class="note">${esc(fmtD(t))} · <b>Đang ở ${all.filter(k=>stayOf(k)==='in').length}/${rs.length} phòng</b> · Khách đến ${arr.length} · Khách đi ${dep.length} · Phòng bẩn ${hkN.dirty||0} · Đang dọn ${hkN.cleaning||0} · Sạch chờ kiểm ${hkN.clean||0} · Sẵn sàng ${hkN.inspected||0}${hkN.repair?' · Đang sửa '+hkN.repair:''}</p>
+    <div class="grid2" style="margin-top:6px">
+      <div class="box"><h2>Khách đến (${arr.length})</h2>${arr.length?`<table><tbody>${arr.map(k=>{const r=S.rooms.find(x=>x.id===k.room),h=r?roomHK(r):'',ok=h==='inspected'||h==='clean';return row(k,`${ok?'':`<span class="tag ac">${esc(HK[h]||'')}</span><br>`}${dnum(k.checkin)<td?'<span class="tag ac">Trễ</span><br>':''}<button class="sm pri" data-act="bkIn" data-id="${esc(k.id)}">Nhận phòng</button>`)}).join('')}</tbody></table>`:'<p class="note">Không còn khách nào chờ nhận phòng.</p>'}</div>
+      <div class="box"><h2>Khách đi (${dep.length})</h2>${dep.length?`<table><tbody>${dep.map(k=>row(k,`${dnum(k.checkout)<td?'<span class="tag ac">Quá hạn</span><br>':''}<button class="sm pri" data-act="bkOut" data-id="${esc(k.id)}">Trả phòng</button>`)).join('')}</tbody></table>`:'<p class="note">Không còn khách nào chờ trả phòng.</p>'}</div>
+    </div>
+    <h2>Sơ đồ phòng</h2><p class="note" style="margin-top:-6px">Bấm vào phòng để đổi trạng thái (Bẩn, Đang dọn, Sạch, Đã kiểm). Trạng thái tự đổi khi trả phòng, khi buồng phòng dọn và khi quản lý duyệt ảnh.</p>
+    ${Object.keys(floors).sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})).map(f=>`<h3>Tầng ${esc(f)}</h3><div class="rooms" style="margin-bottom:14px">${floors[f].map(tile).join('')}</div>`).join('')}
+    <div class="grid2">
+      <div class="box"><h2>Tiền chưa thu (${owe.length})</h2>${owe.length?`<table><tbody>${owe.map(k=>`<tr><td><b>${esc(roomNo(k.room))}</b></td><td><a href="#" data-act="bkView" data-id="${esc(k.id)}">${esc(k.guest||'Khách')}</a><br><span class="note">${esc(ST[stayOf(k)]||'')} · ${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}</span></td><td class="n"><b class="err">${nf.format(balOf(k))}</b><br><button class="sm ghost" data-act="pay" data-id="${esc(k.id)}">Thu tiền</button></td></tr>`).join('')}<tr><td colspan="2"><b>Tổng còn nợ</b></td><td class="n"><b>${nf.format(owe.reduce((s,k)=>s+balOf(k),0))}</b></td></tr></tbody></table>`:'<p class="note">Không có khoản nào còn nợ.</p>'}</div>
+      <div class="box"><h2>Tiền đã thu hôm nay</h2>${pays.length?`<table><tbody>${pays.map(({k,p})=>`<tr><td>P.${esc(roomNo(k.room))} · ${esc(k.guest||'')}<br><span class="note">${esc(PT[p.type])} · ${esc(p.method||'')}${p.by?' · '+esc(nameOf(p.by)):''}</span></td><td class="n">${p.type==='refund'?'−':''}${nf.format(p.amount||0)}</td></tr>`).join('')}${Object.entries(byM).map(([m,v])=>`<tr><td><b>Cộng ${esc(m)}</b></td><td class="n"><b>${nf.format(v)}</b></td></tr>`).join('')}</tbody></table><p class="note">Dùng để đối chiếu tiền mặt cuối ca.</p>`:'<p class="note">Chưa thu khoản nào hôm nay.</p>'}</div>
+    </div>
+    ${bills.length||needRead.length?`<div class="box" style="margin-top:20px"><h2>Căn hộ theo tháng</h2>
+      ${needRead.length?`<p><b>Cần chốt số điện, lập hóa đơn:</b> ${needRead.map(k=>`<a href="#" data-act="billNew" data-id="${esc(k.id)}">P.${esc(roomNo(k.room))} ${esc(k.guest||'')}</a>`).join(', ')}</p>`:''}
+      ${bills.length?`<table><thead><tr><th>Phòng</th><th>Kỳ</th><th class="n">Còn phải đóng</th><th>Hạn</th><th></th></tr></thead><tbody>${bills.map(({k,b})=>`<tr><td>${esc(roomNo(k.room))} · ${esc(k.guest||'')}</td><td>${esc(fmtD(b.from))} → ${esc(fmtD(b.to))}</td><td class="n">${nf.format(b.total-billPaid(k,b))}</td><td>${esc(fmtD(b.due))}${dnum(b.due)<td?' <span class="tag ac">Quá hạn</span>':''}</td><td class="n"><button class="sm pri" data-act="billPay" data-id="${esc(k.id+'|'+b.id)}">Thu</button></td></tr>`).join('')}</tbody></table>`:''}</div>`:''}
+    <div class="box" style="margin-top:20px"><h2>Khai báo lưu trú</h2>
+      <div class="tools" style="margin:0 0 10px"><label style="display:flex;gap:8px;align-items:center">Ngày <input type="date" id="dlDate" value="${esc(dDate)}"></label><span class="sp"></span><button class="ghost" data-act="declX">Tải Excel khai báo</button></div>
+      ${noDoc?`<p class="err">${noDoc} đặt phòng chưa có giấy tờ khách. Bấm tên khách để nhập.</p>`:''}
+      ${decl.length?`<div class="scroll"><table><thead><tr><th>Phòng</th><th>Họ tên</th><th>Giấy tờ</th><th>Quốc tịch</th><th>Ngày sinh</th><th>Đến → đi</th></tr></thead><tbody>${decl.map(({k,g})=>`<tr><td>${esc(roomNo(k.room))}</td><td>${g?esc(g.name):`<a href="#" data-act="gAdd" data-id="${esc(k.id)}" class="err">${esc(k.guest||'Khách')}: nhập giấy tờ</a>`}</td><td>${g?esc((g.docType||'')+' '+(g.docNo||'')):''}</td><td>${g?esc(g.nat||''):''}</td><td>${g?.dob?esc(fmtD(g.dob)):''}</td><td>${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Không có khách lưu trú trong ngày này.</p>'}
+      <p class="note">Danh sách gồm khách đã nhận phòng và đang ở trong ngày chọn. File Excel tách hai trang: người Việt Nam và người nước ngoài.</p></div>`}};
+const WD=['CN','T2','T3','T4','T5','T6','T7'];
+V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></span><span class="sp"></span><span class="note" id="calHint"></span></div><div id="body"></div>`,
+  body(){
+    const rs=roomsSorted();if(!rs.length)return'<div class="empty">Chưa có danh sách phòng.</div>';
+    const[y,m]=month.split('-').map(Number),a=Date.UTC(y,m-1,1)/864e5,days=Date.UTC(y,m,1)/864e5-a,W=56,td=dnum(today()),can=canAssign();
+    const cm=$('#calM');if(cm)cm.textContent='Lịch đặt phòng '+ymLabel(month).toLowerCase()+'. Đổi tháng ở góc trên bên phải.';const h=$('#calHint');if(h)h.textContent=can?'Bấm hoặc kéo ngang trên các ô trống để đặt phòng. Bấm thanh màu để xem/sửa.':'';
+    const dayCls=i=>{const d=new Date((a+i)*864e5).getUTCDay();return(d===0||d===6?'we':'')+(a+i===td?' td':'')};
+    const all=[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room);
+    const grp={};all.forEach(k=>{if(k.guest){const g=k.guest.toLowerCase()+'|'+k.checkin;grp[g]=(grp[g]||0)+1}});
+    const pos=(s,e)=>{const l=Math.max(s-a,0),r=Math.min(e-a,days);return r>l?{left:l*W,width:(r-l)*W-3}:null};
+    const bar=(k)=>{const ci=dnum(k.checkin),co=dnum(k.checkout);if(!(co>ci))return'';const p=pos(ci+.5,co+.5);if(!p)return'';
+      const st=stayOf(k),fl=stayFlag(k),cls=(k.review==='pending'?'pend ':'')+(st==='in'?(fl==='over'?'over':'in'):st==='out'?'out':st==='noshow'?'ns':fl==='late'?'late':'fut'),ch=chOf(k.channel),lab=(isApt(k)?'🏠 căn hộ - ':'')+(ch&&ch.id!=='direct'&&ch.id!=='other'?ch.name.replace(/\.com$/i,'').toLowerCase()+' - ':'')+(k.guest||'Khách'),g=k.guest&&grp[k.guest.toLowerCase()+'|'+k.checkin]>1;
+      return`<button class="bk ${cls}" style="left:${p.left}px;width:${p.width}px" data-act="${can?'bkView':'calInfo'}" data-id="${esc(k.id)}" title="${esc(lab+' · '+fmtD(k.checkin)+' → '+fmtD(k.checkout)+' · '+(ST[st]||'')+(fl==='late'?' (quá ngày đến)':fl==='over'?' (quá hạn trả)':'')+(k.review==='pending'?' · chờ duyệt':''))}">${g?'👥 ':''}${esc(lab)}</button>`};
+    const mbar=i=>{const s0=dnum(i.started||i.reported),e0=i.fixed?dnum(i.fixed):i.due?dnum(i.due)+1:Math.max(td+1,a+days);const p=pos(s0,e0);if(!p)return'';return`<button class="bk mt" style="left:${p.left}px;width:${p.width}px" data-act="room" data-id="${esc(i.room)}" title="${esc(i.title)}">Sửa phòng · ${esc(i.title)}</button>`};
+    const head=`<div class="cal-h"><div class="cal-n"><b>Phòng</b></div>${[...Array(days)].map((_,i)=>{const d=new Date((a+i)*864e5);return`<div class="cal-d ${dayCls(i)}">${WD[d.getUTCDay()]}<b>${String(d.getUTCDate()).padStart(2,'0')}</b></div>`}).join('')}</div>`;
+    const rows=rs.map(r=>`<div class="cal-r"><div class="cal-n"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small></div><div class="cal-cells">${[...Array(days)].map((_,i)=>`<div class="cal-c ${dayCls(i).replace(' td','')}" ${can?`data-c="${esc(r.id+'|'+dstr(a+i))}"`:''}></div>`).join('')}${S.issues.filter(i=>i.room===r.id&&i.status==='fixing').map(mbar).join('')}${all.filter(k=>k.room===r.id).map(bar).join('')}</div></div>`).join('');
+    const now=td>=a&&td<a+days?`<div class="cal-now" style="left:${150+(td-a+.5)*W}px"></div>`:'';
+    const occ=all.filter(k=>stayOf(k)==='in').length,arr=all.filter(k=>stayOf(k)==='booked'&&dnum(k.checkin)<=td),dep=all.filter(k=>stayOf(k)==='in'&&dnum(k.checkout)<=td);
+    return`<div class="legend"><span><i style="background:#1e88e5"></i>Đã đặt, chưa đến</span><span><i style="background:#1e88e5;box-shadow:inset 0 0 0 2px #ffb020"></i>Quá ngày đến, chưa nhận phòng</span><span><i style="background:#d9440f"></i>Đang ở</span><span><i style="background:#8a1c0a;box-shadow:inset 0 0 0 2px #ffb020"></i>Quá hạn trả phòng</span><span><i style="background:#f2dd23"></i>Đã trả phòng</span><span><i style="background:#9aa0a6"></i>Không đến</span><span><i style="background:#7aa9d8"></i>Chờ quản lý duyệt</span><span><i style="background:#6b6f73;border-radius:3px"></i>Đang sửa phòng</span><span>👥 Đoàn (cùng tên khách, cùng ngày đến)</span><span><b style="color:var(--ink)">Đang ở: ${occ}/${rs.length} phòng</b></span></div>
+    ${can&&(arr.length||dep.length)?`<div class="banner">${arr.length?`<b>Chờ nhận phòng (${arr.length}):</b> ${arr.map(k=>`<a href="#" data-act="bkView" data-id="${esc(k.id)}">P.${esc(roomNo(k.room))} ${esc(k.guest||'')}</a>${dnum(k.checkin)<td?' <span class="err">(từ '+esc(fmtD(k.checkin))+')</span>':''}`).join(', ')}`:''}${arr.length&&dep.length?'<br>':''}${dep.length?`<b>Chờ trả phòng (${dep.length}):</b> ${dep.map(k=>`<a href="#" data-act="bkView" data-id="${esc(k.id)}">P.${esc(roomNo(k.room))} ${esc(k.guest||'')}</a>${dnum(k.checkout)<td?' <span class="err">(quá hạn từ '+esc(fmtD(k.checkout))+')</span>':''}`).join(', ')}`:''}</div>`:''}
+    <div class="cal"><div class="cal-in">${head}${rows}${now}</div></div>`}};
+V['buong-phong']={shell:()=>`<div class="tools"><label style="display:flex;gap:8px;align-items:center"><span>Ngày dọn</span><input type="date" id="cDate"></label><button class="ghost sm" id="cToday">Hôm nay</button><span class="sp"></span><span id="cTools"></span></div><div id="body"></div>`,
+  init(){const i=$('#cDate');i.value=cDate;i.onchange=()=>{if(!i.value)return;cDate=i.value;subClean();schedule()};$('#cToday').onclick=()=>{cDate=today();i.value=cDate;subClean();schedule()}},
+  body(){
+    const ct=$('#cTools');if(ct)ct.innerHTML=canAssign()?`<button class="pri" data-act="cOut">+ Giao các phòng trả hôm đó</button>`:'';
+    const rs=roomsSorted(),c=cfg(),mp=+c.minPhotos||5;if(!rs.length)return'<div class="empty">Chưa có danh sách phòng.</div>';
+    const n={todo:0,doing:0,done:0,ok:0};S.cleaning.forEach(x=>n[x.status]!=null&&n[x.status]++);
+    const out=outRooms(cDate).filter(r=>!cleanOf(r));
+    const tile=r=>{const x=cleanOf(r.id),st=x?.status,cls=!x?'off':st==='todo'?'todo':st==='doing'?'doing':st==='done'?'wait':'cok',np=(x?.photos||[]).length;
+      return`<button class="room ${cls}" data-act="cRoom" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}</small><em>${x?esc(CS[st]||st):'Không cần dọn'}</em>${x?`<small>${esc(CT[x.type]||'')}</small>`:''}${x&&np?`<small>${np}/${mp} ảnh</small>`:''}${x?.redo?'<small>Dọn lại: '+esc(x.redo)+'</small>':''}${x?.note?'<small>'+esc(x.note)+'</small>':''}</button>`};
+    const need=rs.filter(r=>{const x=cleanOf(r.id);return x&&(x.status==='todo'||x.status==='doing')}),wait=rs.filter(r=>cleanOf(r.id)?.status==='done'),rest=rs.filter(r=>!need.includes(r)&&!wait.includes(r));
+    return`<p class="note">${cDate===today()?'Hôm nay':'Ngày '+esc(fmtD(cDate))}: <b class="${n.todo+n.doing?'alert':''}">${n.todo+n.doing} phòng cần dọn</b> · ${n.done} chờ duyệt ảnh · ${n.ok} đã duyệt. Mỗi phòng cần tối thiểu <b>${mp} ảnh</b> trước khi bấm Hoàn thành.</p>
+    ${canAssign()&&out.length?`<div class="banner">Có ${out.length} phòng trả trong ngày này chưa giao dọn: ${out.map(r=>esc(roomNo(r))).join(', ')}. Bấm "Giao các phòng trả hôm đó".</div>`:''}
+    ${need.length?`<h2>Cần dọn (${need.length})</h2><div class="rooms">${need.map(tile).join('')}</div>`:''}
+    ${wait.length?`<h2>Chờ duyệt ảnh (${wait.length})</h2>${isMgr()?'<p class="note" style="margin-top:-6px">Bấm vào phòng để xem ảnh, rồi chọn Đạt hoặc Yêu cầu dọn lại.</p>':''}<div class="rooms">${wait.map(tile).join('')}</div>`:''}
+    <h2>${need.length||wait.length?'Các phòng khác':'Tất cả phòng'}</h2><p class="note" style="margin-top:-6px">${canAssign()?'Bấm vào phòng để giao dọn hoặc xem ảnh.':'Bấm vào phòng để xem.'}</p><div class="rooms">${rest.map(tile).join('')}</div>`}};
+V['cho-quyen']={shell:()=>'<div id="body"></div>',body(){
+  const mine=S.requests.find(q=>q.id===me?.id);
+  if(!me?.id)return'<div class="empty">Bạn cần đăng nhập Claude để dùng app này.</div>';
+  return`<div class="empty" style="text-align:start;max-width:640px;margin:20px auto"><h2>Xin chào ${esc(me?.name||'bạn')}</h2><p>Bạn chưa được cấp quyền dùng app. ${mine?'Yêu cầu của bạn đã gửi ngày '+esc(fmtD(mine.date))+'. Vui lòng chờ quản lý cấp vai trò.':'Bấm nút dưới để gửi yêu cầu cho quản lý.'}</p>${mine?'':'<button class="pri" data-act="askAccess">Gửi yêu cầu cho quản lý</button>'}</div>`}};
+V['cai-dat']={shell:()=>'<div id="body"></div>',body(){
+  const c=cfg(),rs=roomsSorted();
+  return`<div class="grid2" style="margin-top:0">
+   <div class="box" style="grid-column:1/-1"><h2>Nhân viên và phân quyền</h2>
+     <p class="note" style="margin-top:-6px">Mời nhân viên: bấm nút Share của app, nhập email tài khoản Claude của họ, chọn quyền <b>Editor</b>. Khi họ mở app và bấm "Gửi yêu cầu", tên họ sẽ hiện ở đây để anh chọn vai trò. Lễ tân: đặt phòng và bảo trì. Buồng phòng: chỉ bảo trì. Số liệu tiền do nhân viên nhập luôn chờ anh duyệt.</p>
+     ${S.requests.filter(q=>!S.staff.some(x=>x.id===q.id)).map(q=>`<div class="banner" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span><b>${esc(nameOf(q.id))}</b> xin quyền dùng app (${esc(fmtD(q.date))})</span><span class="sp" style="flex:1"></span><button class="sm pri" data-act="grant" data-id="${esc(q.id)}">Cấp vai trò</button><button class="sm ghost danger" data-act="denyReq" data-id="${esc(q.id)}">Từ chối</button></div>`).join('')}
+     <table><thead><tr><th>Người dùng</th><th>Vai trò</th><th></th></tr></thead><tbody><tr><td><b>${esc(me?.isOwner||!U?(me?.name||'Anh'):'Chủ app')}</b></td><td>Quản lý (chủ app)</td><td></td></tr>${S.staff.map(x=>`<tr><td>${esc(nameOf(x.id))}</td><td>${esc(ROLES[x.role]?.label||x.role)}</td><td class="n"><button class="sm ghost" data-act="grant" data-id="${esc(x.id)}">Đổi</button></td></tr>`).join('')}</tbody></table></div>
+   <div class="box"><h2>Khách sạn</h2><p style="font-size:20px;font-weight:600;margin:0 0 10px">${esc(c.hotel)}</p><button class="ghost" data-act="hotel">Đổi tên</button>
+     <h2 class="sec">Kênh bán và hoa hồng</h2><p class="note" style="margin-top:-6px">Mức hoa hồng được lưu vào từng đặt phòng lúc tạo, đổi ở đây không làm thay đổi đặt phòng cũ.</p>
+     <table><thead><tr><th>Kênh</th><th class="n">Hoa hồng</th><th></th></tr></thead><tbody>${c.channels.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${esc(x.pct)}%</td><td class="n"><button class="sm ghost" data-act="ch" data-id="${esc(x.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>
+     <p><button class="ghost" data-act="ch">+ Thêm kênh</button></p>
+     <h2 class="sec">Giá điện</h2><p class="note" style="margin-top:-6px">Dùng để tính tiền điện khi khách ở kiểu căn hộ (ghi số công tơ lúc nhận và trả phòng).</p><p style="font-size:18px;font-weight:600;margin:0 0 10px">${nf.format(c.elecPrice)}đ / kWh</p><button class="ghost" data-act="elec">Đổi giá điện</button>
+     <h2 class="sec">Hạng mục chi phí</h2><ul class="list">${c.cats.map((x,i)=>`<li><span>${esc(x)}</span><button class="sm ghost" data-act="cat" data-id="${i}">Sửa</button></li>`).join('')}</ul>
+     <p><button class="ghost" data-act="cat">+ Thêm hạng mục</button></p></div>
+   <div class="box"><h2>Phòng (${rs.length})</h2>
+     <table><thead><tr><th>Số phòng</th><th>Loại phòng</th><th>Kiểm tra</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr><td><b>${esc(r.no)}</b></td><td>${esc(r.type||'')}</td><td>mỗi ${insEvery(r)} ngày</td><td class="n"><button class="sm ghost" data-act="editRoom" data-id="${esc(r.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>
+     <p><button class="ghost" data-act="editRoom">+ Thêm phòng</button></p>
+     <h2 class="sec">Danh sách kiểm tra phòng</h2><p class="note" style="margin-top:-6px">Các mục cần xem mỗi lần kiểm tra phòng.</p><ul class="list">${(c.inspectList||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p><button class="ghost" data-act="insList">Sửa danh sách</button></p>
+     <h2 class="sec">Ảnh dọn phòng</h2><p class="note" style="margin-top:-6px">Buồng phòng phải chụp tối thiểu <b>${esc(c.minPhotos)}</b> ảnh mới bấm Hoàn thành được. Các khu vực cần chụp:</p><ul class="list">${(c.cleanAreas||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p><button class="ghost" data-act="cAreas">Sửa khu vực và số ảnh</button></p>
+     <h2 class="sec">Hạng mục bảo trì</h2>
+     <table><thead><tr><th>Việc</th><th class="n">Chu kỳ</th><th>Áp dụng</th><th></th></tr></thead><tbody>${items().map(i=>`<tr><td>${esc(i.name)}</td><td class="n">${esc(i.interval)} ngày</td><td>${(i.scope||'room')==='room'?'Từng phòng':'Toàn KS'}</td><td class="n"><button class="sm ghost" data-act="mitem" data-id="${esc(i.id)}">Sửa</button></td></tr>`).join('')}</tbody></table>
+     <p><button class="ghost" data-act="mitem">+ Thêm hạng mục</button></p>
+     <h2 class="sec">Sao lưu</h2><p class="note" style="margin-top:-6px">Dữ liệu tự lưu trên Claude. Thỉnh thoảng nên tải bản sao lưu về máy.</p>
+     <button class="ghost" data-act="backup">Tải bản sao lưu (JSON)</button></div>
+  </div>`}};
+
+/* ---------- dialog ---------- */
+const dlg=$('#dlg'),form=$('#dlgForm');let ctx=null;
+function fieldHtml(f){
+  const id='f_'+f.k,v=f.value??'';let inp;
+  if(f.type==='select')inp=`<select id="${id}" name="${f.k}">${f.options.map(o=>{const[val,lab]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(lab)}</option>`}).join('')}</select>`;
+  else if(f.type==='textarea')inp=`<textarea id="${id}" name="${f.k}" rows="${f.rows||3}" placeholder="${esc(f.ph||'')}">${esc(v)}</textarea>`;
+  else if(f.type==='check')return`<label class="chk ${f.wide?'wide':''}"><input type="checkbox" id="${id}" name="${f.k}"${v?' checked':''}> ${esc(f.label)}</label>`;
+  else if(f.type==='checks')return`<div class="wide ckl"><span class="note"><b>${esc(f.label)}</b></span>${f.options.map((t,i)=>`<div class="ck"><span>${esc(t)}</span><label><input type="radio" name="ck_${i}" value="ok" checked> Đạt</label><label class="bad"><input type="radio" name="ck_${i}" value="bad"> Có vấn đề</label><input name="ckn_${i}" placeholder="Mô tả vấn đề (nếu có)" autocomplete="off"></div>`).join('')}</div>`;
+  else if(f.type==='combo')inp=`<input id="${id}" name="${f.k}" list="${id}_l" value="${esc(v)}" autocomplete="off" placeholder="${esc(f.ph||'')}"><datalist id="${id}_l">${f.options.map(o=>`<option value="${esc(o)}"></option>`).join('')}</datalist>`;
+  else if(f.type==='file')inp=`<input id="${id}" name="${f.k}" type="file" accept=".xlsx,.xls,.csv">`;
+  else if(f.type==='money')inp=`<input id="${id}" name="${f.k}" inputmode="decimal" autocomplete="off" value="${v===''?'':esc(nf.format(v))}" placeholder="vd: 1.200.000 hoặc 1,2tr">`;
+  else inp=`<input id="${id}" name="${f.k}" type="${f.type||'text'}" value="${esc(v)}" placeholder="${esc(f.ph||'')}" autocomplete="off"${f.type==='number'?' step="any"':''}>`;
+  return`<label class="${f.wide?'wide':''}" for="${id}"><span>${esc(f.label)}</span>${inp}</label>`;
+}
+function vals(){const o={};for(const f of ctx.fields){if(f.type==='checks'){o[f.k]=f.options.map((t,i)=>{const n=form.elements['ckn_'+i].value.trim();return{t,bad:form.elements['ck_'+i].value==='bad'||!!n,note:n}});continue}const el=form.elements[f.k];if(!el||f.type==='file')continue;o[f.k]=f.type==='check'?el.checked:f.type==='money'?parseMoney(el.value):f.type==='number'?(el.value===''?0:Number(el.value)):el.value.trim()}return o}
+function upd(){const pv=$('#pv');if(!pv||!ctx)return;const t=ctx.preview?.(vals(),form);pv.innerHTML=t||'';pv.hidden=!t}
+function openForm(o){
+  ctx=o;
+  form.innerHTML=`<h2>${esc(o.title)}</h2>${o.intro?`<p class="note">${o.intro}</p>`:''}<div class="fields">${o.fields.map(fieldHtml).join('')}</div><div class="preview" id="pv" hidden></div><div class="acts">${o.onDelete?'<button type="button" class="ghost danger" data-d="del">Xóa</button>':''}<span class="sp"></span><button type="button" class="ghost" data-d="cancel">Hủy</button><button type="submit" class="pri">${esc(o.ok||'Lưu')}</button></div>`;
+  dlg.showModal();upd();
+}
+form.addEventListener('input',e=>{const m=/^ckn_(\d+)$/.exec(e.target.name||'');if(m&&e.target.value.trim()){const r=form.querySelector(`input[name=ck_${m[1]}][value=bad]`);if(r)r.checked=true}upd()});
+form.addEventListener('change',e=>{ctx?.onChange?.(e,form);upd()});
+form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind==='room'||ctx.kind==='clean'||ctx.kind==='bk'||ctx.kind==='doc')return;const v=vals(),err=ctx.validate?.(v);if(err){const pv=$('#pv');pv.innerHTML='<b class="err">'+esc(err)+'</b>';pv.hidden=false;return}const c=ctx;dlg.close();try{await c.onSave(v)}catch(x){console.error(x)}});
+form.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();A[a.dataset.act]?.(a.dataset.id,a);return}const d=e.target.closest('[data-d]')?.dataset.d;if(d==='cancel')dlg.close();if(d==='del'){const c=ctx;dlg.close();c.onDelete()}});
+
+/* ---------- forms ---------- */
+function aptToggle(f){const k=f.elements.kind;if(!k)return;const on=k.value==='month';['meterIn','meterOut'].forEach(n=>{const el=f.elements[n];if(el)el.closest('label').hidden=!on})}
+function bookingForm(b,pre){
+  const c=cfg(),isNew=!b;b=b||{checkin:today(),checkout:dstr(dnum(today())+1),channel:c.channels[0]?.id,status:'ok',paid:false,...(pre||{})};
+  openForm({title:isNew?'Thêm đặt phòng':'Sửa đặt phòng',fields:[
+    {k:'checkin',label:'Ngày nhận phòng',type:'date',value:b.checkin},
+    {k:'checkout',label:'Ngày trả phòng',type:'date',value:b.checkout},
+    {k:'room',label:'Phòng',type:'select',options:[['','— Chọn phòng —'],...roomsSorted().map(r=>[r.id,r.no+(r.type?' · '+r.type:'')])],value:b.room},
+    {k:'channel',label:'Kênh bán',type:'select',options:c.channels.map(x=>[x.id,x.name]).concat(chOf(b.channel)||!b.channel?[]:[[b.channel,chName(b.channel,b)]]),value:b.channel},
+    {k:'guest',label:'Tên khách / mã đặt phòng',value:b.guest},
+    {k:'gross',label:isMgr()?'Tổng tiền phòng khách trả':'Giá phòng khách trả (cả kỳ ở)',type:'money',value:b.gross??''},
+    {k:'fee',label:'Phí dịch vụ (nhập tay, tính vào doanh thu)',type:'money',value:b.fee||'',ph:'vd: giặt ủi, đưa đón, thuê xe…'},
+    ...(isMgr()?[{k:'pct',label:'Hoa hồng kênh (%)',type:'number',value:b.pct??chPct(b.channel)}]:[]),
+    {k:'kind',label:'Hình thức ở',type:'select',options:[['day','Theo ngày (khách lẻ, OTA)'],['month','Căn hộ theo tháng (có tiền điện)']],value:isApt(b)?'month':'day'},
+    {k:'meterIn',label:'Số công tơ điện lúc nhận phòng',type:'number',value:b.meterIn??'',ph:'vd: 12345'},
+    {k:'meterOut',label:'Số công tơ điện lúc trả phòng',type:'number',value:b.meterOut??'',ph:'ghi khi khách trả'},
+    {k:'status',label:'Trạng thái',type:'select',options:[['ok','Đã xác nhận'],['cancelled','Đã hủy']],value:b.status||'ok'},
+    {k:'stay',label:'Tình trạng khách',type:'select',options:Object.entries(ST),value:b.status==='cancelled'?'booked':stayOf(b)},
+    ...((b.payments||[]).length?[]:[{k:'paid',label:'Đã thu đủ tiền (hoặc OTA đã trả). Thu từng phần thì dùng nút Thu tiền.',type:'check',value:b.paid,wide:1}]),
+    {k:'note',label:'Ghi chú',type:'textarea',rows:2,value:b.note,wide:1}],
+    onChange:(e,f)=>{aptToggle(f);if(e.target.name==='kind'&&e.target.value==='month'&&f.elements.channel&&chOf('direct')){f.elements.channel.value='direct';if(f.elements.pct)f.elements.pct.value=chPct('direct')}if(e.target.name==='channel'&&f.elements.pct)f.elements.pct.value=chPct(e.target.value);if(e.target.name==='checkin'){const ci=dnum(e.target.value),co=dnum(f.elements.checkout.value);if(ci>=0&&!(co>ci))f.elements.checkout.value=dstr(ci+1)}},
+    preview:v=>{const n=dnum(v.checkout)-dnum(v.checkin);if(!(n>0))return'<span class="err">Ngày trả phải sau ngày nhận.</span>';const com=v.gross*(v.pct||0)/100;
+      let s=isMgr()?`${n} đêm · Hoa hồng ${vnd(com)} · ${v.fee?'Phí dịch vụ '+vnd(v.fee)+' · ':''}<b>Thực nhận ${vnd(v.gross-com+(v.fee||0)+(v.kind==='month'&&v.meterOut>0&&v.meterIn>0&&v.meterOut>=v.meterIn?(v.meterOut-v.meterIn)*(b.elecPrice??cfg().elecPrice):0))}</b>${v.gross?' · TB '+vnd(v.gross/n)+'/đêm':''}`:`${n} đêm${v.gross?' · Giá TB '+vnd(v.gross/n)+'/đêm':''}${v.fee?' · Phí dịch vụ '+vnd(v.fee):''}`;
+      const cl=v.room&&v.status!=='cancelled'&&S.bookings.find(x=>x.id!==b.id&&x.status!=='cancelled'&&x.room===v.room&&dnum(x.checkin)<dnum(v.checkout)&&dnum(v.checkin)<dnum(x.checkout));
+      if(v.kind==='month'&&v.meterOut>0&&v.meterIn>0){const u=v.meterOut-v.meterIn,pr=b.elecPrice??cfg().elecPrice;s+=u<0?'<br><b class="err">Số điện lúc trả nhỏ hơn lúc nhận.</b>':`<br>Điện dùng: <b>${nf.format(u)} kWh</b> × ${nf.format(pr)}đ = <b>${vnd(u*pr)}</b>`}
+      if(cl)s+=`<br><b class="err">Trùng phòng: ${esc(cl.guest||'khách khác')} ở từ ${esc(fmtD(cl.checkin))} đến ${esc(fmtD(cl.checkout))}.</b>`;return s},
+    validate:v=>!(dnum(v.checkout)>dnum(v.checkin))?'Ngày trả phải sau ngày nhận.':!(v.gross>0)?'Nhập tổng tiền phòng.':v.kind==='month'&&v.meterOut>0&&v.meterOut<v.meterIn?'Số điện lúc trả phải lớn hơn hoặc bằng lúc nhận.':'',
+    onSave:v=>put('bookings',b.id||uid(),{...b,...v,pct:isMgr()?v.pct:(b.id&&b.channel===v.channel&&b.pct!=null?b.pct:chPct(v.channel)),chName:chName(v.channel,b),elecPrice:b.elecPrice??cfg().elecPrice,created:b.created||Date.now()}).then(()=>toast(isNew?'Đã thêm đặt phòng':'Đã lưu')),
+    onDelete:isNew?null:()=>removeUndo('bookings',b,'Đã xóa đặt phòng')});
+  aptToggle(form);
+}
+function expenseForm(e){
+  const c=cfg(),isNew=!e;e=e||{date:month===today().slice(0,7)?today():month+'-01',cat:c.cats[0],pay:'Chuyển khoản'};
+  openForm({title:isNew?'Thêm chi phí':'Sửa chi phí',fields:[
+    {k:'date',label:'Ngày',type:'date',value:e.date},
+    {k:'cat',label:'Mục chi phí (chọn sẵn hoặc tự gõ mục mới)',type:'combo',options:c.cats,value:e.cat,ph:'Bấm để chọn, hoặc gõ tên mục mới'},
+    {k:'amount',label:'Số tiền',type:'money',value:e.amount??''},
+    {k:'pay',label:'Thanh toán',type:'select',options:['Chuyển khoản','Tiền mặt','Thẻ'],value:e.pay},
+    {k:'desc',label:'Nội dung',value:e.desc,wide:1,ph:'vd: Tiền điện tháng 11'},
+    {k:'fixed',label:'Khoản cố định hằng tháng (lương, thuê nhà, internet…)',type:'check',value:e.fixed,wide:1}],
+    preview:v=>[v.amount?'Số tiền: <b>'+vnd(v.amount)+'</b>':'',v.cat&&!c.cats.includes(v.cat)?'Mục mới <b>'+esc(v.cat)+'</b> sẽ được thêm vào danh sách.':'',/hoa hồng|ota/i.test(v.cat)?'<span class="err">Lưu ý: app đã tự trừ hoa hồng OTA trong Doanh thu theo % của từng kênh. Chỉ nhập ở đây khoản hoa hồng chưa được tính, để không bị trừ hai lần.</span>':''].filter(Boolean).join('<br>'),
+    validate:v=>!v.date?'Chọn ngày.':!v.cat?'Chọn hoặc gõ mục chi phí.':!(v.amount>0)?'Nhập số tiền.':'',
+    onSave:async v=>{const ex=c.cats.find(x=>x.toLowerCase()===v.cat.toLowerCase());if(ex)v.cat=ex;else if(isMgr())await saveCfg({cats:[...cfg().cats,v.cat]});await put('expenses',e.id||uid(),{...e,...v,created:e.created||Date.now()});toast(isNew?'Đã thêm chi phí':'Đã lưu')},
+    onDelete:isNew?null:()=>removeUndo('expenses',e,'Đã xóa chi phí')});
+}
+function roomView(rid){
+  const r=S.rooms.find(x=>x.id===rid);if(!r)return;
+  ctx={kind:'room',rid,fields:[]};
+  const o=openIssues(rid),done=S.issues.filter(i=>i.room===rid&&i.status==='done').sort((a,b)=>String(b.fixed).localeCompare(a.fixed)).slice(0,8);
+  const lm=lastMap();
+  form.innerHTML=`<h2>Phòng ${esc(r.no)}${r.type?' · '+esc(r.type):''}</h2>
+  <p class="note">${o.length?o.length+' vấn đề chưa xử lý xong':'Phòng đang tốt, không có vấn đề nào.'}</p>
+  <ul class="list">${o.map(i=>`<li><span><b>${esc(i.title)}</b> ${i.priority==='high'?'<span class="tag ac">Gấp</span>':''} ${i.status==='fixing'?'<span class="tag ac">Đang sửa</span>':'<span class="tag">Chưa sửa</span>'}<br><span class="note">Hư ngày ${esc(fmtD(i.reported))} (${esc(ageTxt(i.reported))})${i.started?' · Bắt đầu sửa '+esc(fmtD(i.started)):''}${i.due?' · Dự kiến xong '+esc(fmtD(i.due))+' ('+dueTxt(i)+')':''}${i.note?' · '+esc(i.note):''}</span></span>
+    <span style="white-space:nowrap">${i.status!=='fixing'?`<button type="button" class="sm ghost" data-act="issStart" data-id="${esc(i.id)}">Bắt đầu sửa</button> `:''}<button type="button" class="sm pri" data-act="issDone" data-id="${esc(i.id)}">Xong</button> <button type="button" class="sm ghost" data-act="issEdit" data-id="${esc(i.id)}">Sửa</button></span></li>`).join('')}</ul>
+  <p><button type="button" class="pri" data-act="issNew" data-id="${esc(rid)}">+ Thêm vấn đề</button></p>
+  ${done.length?`<h3 class="sec" style="margin-top:20px">Đã sửa gần đây</h3><ul class="list">${done.map(i=>`<li><span>${esc(i.title)}<br><span class="note">Hư ${esc(fmtD(i.reported))}${i.started?' · bắt đầu sửa '+esc(fmtD(i.started)):''} · xong ${esc(fmtD(i.fixed))} (${esc(spanTxt(i.reported,i.fixed))})${i.cost?' · '+short(i.cost):''}</span></span><button type="button" class="sm ghost" data-act="issEdit" data-id="${esc(i.id)}">Xem</button></li>`).join('')}</ul>`:''}
+  <h3 style="margin-top:20px">Kiểm tra phòng</h3><p class="note">Lịch: mỗi ${insEvery(r)} ngày · lần cuối ${esc(fmtD(lm[r.id+'|'+INS]))} · ${esc(due(lm[r.id+'|'+INS],insEvery(r),2).txt)}${(()=>{const l=S.mlog.filter(x=>x.room===rid&&x.item===INS).sort((a,b)=>String(b.date).localeCompare(a.date))[0];if(!l?.checks)return'';const bad=l.checks.filter(c=>c.bad);return'<br>Kết quả lần cuối: '+(l.checks.length-bad.length)+'/'+l.checks.length+' mục đạt'+(bad.length?' · Không đạt: '+esc(bad.map(c=>c.t).join('; ')):'')+(l.by?' · '+esc(l.by):'')})()}</p><p><button type="button" class="ghost" data-act="insp" data-id="${esc(rid)}">Ghi nhận đã kiểm tra</button></p>
+  <h3 style="margin-top:20px">Bảo trì định kỳ</h3><p class="note">${items('room').filter(i=>i.id!==INS).map(it=>{const l=lm[r.id+'|'+it.id];return esc(it.name)+': '+esc(due(l,it.interval).txt)}).join('<br>')}</p>
+  <div class="acts"><span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button></div>`;
+  if(!dlg.open)dlg.showModal();
+}
+function issueNewForm(rid){
+  const back=rid&&dlg.open&&ctx?.kind==='room';
+  openForm({title:'Ghi vấn đề phòng',intro:'Ghi được nhiều vấn đề một lúc: mỗi dòng là một vấn đề.',ok:'Lưu vấn đề',fields:[
+    {k:'room',label:'Phòng',type:'select',options:roomsSorted().map(r=>[r.id,r.no+(r.type?' · '+r.type:'')]),value:rid||roomsSorted()[0]?.id},
+    {k:'priority',label:'Mức độ',type:'select',options:Object.entries(PRI),value:'normal'},
+    {k:'titles',label:'Các vấn đề',type:'textarea',rows:5,wide:1,ph:'vd:\nMáy lạnh chảy nước\nVòi sen yếu\nTường bị ẩm mốc góc trái'},
+    {k:'reported',label:'Ngày hư / phát hiện',type:'date',value:today()},
+    {k:'due',label:'Dự kiến sửa xong (nếu biết)',type:'date',value:''},
+    {k:'note',label:'Ghi chú chung (nếu có)',value:''}],
+    preview:v=>{const t=v.titles.split(/\r?\n/).map(x=>x.replace(/^[-•*\d.)\s]+/,'').trim()).filter(Boolean);return t.length?'Sẽ ghi <b>'+t.length+'</b> vấn đề cho phòng '+esc(roomNo(v.room)):''},
+    validate:v=>!v.room?'Chọn phòng.':!v.titles.trim()?'Nhập ít nhất một vấn đề.':'',
+    onSave:async v=>{const t=v.titles.split(/\r?\n/).map(x=>x.replace(/^[-•*\d.)\s]+/,'').trim()).filter(Boolean);
+      for(const title of t)await put('issues',uid(),{room:v.room,title,priority:v.priority,note:v.note,status:'open',reported:v.reported||today(),started:'',due:v.due||'',fixed:'',cost:0,created:Date.now()});
+      toast('Đã ghi '+t.length+' vấn đề cho phòng '+roomNo(v.room));if(back||rid)roomView(v.room)}});
+}
+function issueEditForm(id){
+  const i=S.issues.find(x=>x.id===id);if(!i)return;
+  openForm({title:'Vấn đề · phòng '+roomNo(i.room),fields:[
+    {k:'title',label:'Vấn đề',value:i.title,wide:1},
+    {k:'status',label:'Tình trạng',type:'select',options:Object.entries(IST),value:i.status||'open'},
+    {k:'priority',label:'Mức độ',type:'select',options:Object.entries(PRI),value:i.priority||'normal'},
+    {k:'reported',label:'Ngày hư / phát hiện',type:'date',value:i.reported},
+    {k:'started',label:'Ngày bắt đầu sửa',type:'date',value:i.started||''},
+    {k:'due',label:'Dự kiến sửa xong',type:'date',value:i.due||''},
+    {k:'fixed',label:'Ngày hoàn thành',type:'date',value:i.fixed||''},
+    {k:'cost',label:'Chi phí sửa',type:'money',value:i.cost||''},
+    {k:'note',label:'Ghi chú (nguyên nhân, thợ, vật tư…)',type:'textarea',rows:2,value:i.note,wide:1}],
+    preview:v=>v.fixed&&v.reported?'Từ lúc hư đến lúc xong: <b>'+esc(spanTxt(v.reported,v.fixed))+'</b>':'',
+    validate:v=>!v.title?'Nhập nội dung vấn đề.':v.started&&v.reported&&v.started<v.reported?'Ngày bắt đầu sửa không thể trước ngày hư.':v.fixed&&v.reported&&v.fixed<v.reported?'Ngày hoàn thành không thể trước ngày hư.':v.fixed&&v.started&&v.fixed<v.started?'Ngày hoàn thành không thể trước ngày bắt đầu sửa.':'',
+    onSave:async v=>{if(v.status==='done'&&!v.fixed)v.fixed=today();if(v.status!=='done')v.fixed='';if(v.status==='fixing'&&!v.started)v.started=today();await put('issues',i.id,{...i,...v});toast('Đã lưu');roomView(i.room)},
+    onDelete:()=>{removeUndo('issues',i,'Đã xóa vấn đề')}});
+}
+function issueDoneForm(id){
+  const i=S.issues.find(x=>x.id===id);if(!i)return;
+  openForm({title:'Đã sửa xong: '+i.title,intro:'Phòng '+esc(roomNo(i.room))+' · phát hiện '+esc(fmtD(i.reported)),ok:'Xác nhận sửa xong',preview:v=>v.fixed?'Từ lúc hư đến lúc xong: <b>'+esc(spanTxt(i.reported,v.fixed))+'</b>'+(i.started?' · sửa mất '+esc(spanTxt(i.started,v.fixed)):''):'',fields:[
+    {k:'fixed',label:'Ngày hoàn thành',type:'date',value:today()},
+    {k:'cost',label:'Chi phí sửa (nếu có)',type:'money',value:i.cost||''},
+    {k:'note',label:'Ghi chú (đã làm gì, thợ nào…)',value:i.note,wide:1},
+    {k:'toExp',label:isMgr()?'Ghi chi phí này vào mục Chi phí':'Gửi chi phí này cho quản lý duyệt',type:'check',value:true,wide:1}],
+    validate:v=>!v.fixed?'Chọn ngày.':v.fixed<(i.started||i.reported||'')?'Ngày hoàn thành không thể trước ngày hư hoặc ngày bắt đầu sửa.':'',
+    onSave:async v=>{await put('issues',i.id,{...i,status:'done',started:i.started||v.fixed,fixed:v.fixed,cost:v.cost||0,note:v.note});
+      if(v.toExp&&v.cost>0)await put('expenses',uid(),{date:v.fixed,cat:maintCat(),amount:v.cost,desc:'Sửa phòng '+roomNo(i.room)+': '+i.title,pay:'Tiền mặt',created:Date.now()});
+      toast('Đã sửa xong: '+i.title);roomView(i.room)}});
+}
+function issueStart(id){const i=S.issues.find(x=>x.id===id);if(!i)return;
+  openForm({title:'Bắt đầu sửa: '+i.title,intro:'Phòng '+esc(roomNo(i.room))+' · hư ngày '+esc(fmtD(i.reported)),ok:'Bắt đầu sửa',fields:[
+    {k:'started',label:'Ngày bắt đầu sửa',type:'date',value:today()},
+    {k:'due',label:'Dự kiến sửa xong',type:'date',value:i.due||''},
+    {k:'note',label:'Ghi chú (thợ, vật tư…)',value:i.note,wide:1}],
+    validate:v=>!v.started?'Chọn ngày bắt đầu sửa.':v.started<(i.reported||'')?'Ngày bắt đầu sửa không thể trước ngày hư.':v.due&&v.due<v.started?'Ngày dự kiến xong phải sau ngày bắt đầu.':'',
+    onSave:async v=>{await put('issues',i.id,{...i,status:'fixing',started:v.started,due:v.due,note:v.note});toast('Đang sửa: '+i.title);roomView(i.room)}})}
+function inspectForm(rid){
+  const r=S.rooms.find(x=>x.id===rid);if(!r)return;const it=insItem();if(!it){toast('Chưa có hạng mục Kiểm tra phòng trong Cài đặt.');return}
+  const ev=insEvery(r),hist=S.mlog.filter(l=>l.room===rid&&l.item===INS).sort((a,b)=>String(b.date).localeCompare(a.date));
+  openForm({title:'Kiểm tra phòng '+r.no,intro:'Lịch kiểm tra: mỗi '+ev+' ngày. '+(hist.length?'Các lần trước: '+hist.slice(0,5).map(l=>esc(fmtD(l.date))+(l.by?' ('+esc(l.by)+')':'')).join(', ')+'.':'Chưa kiểm tra lần nào.'),ok:'Ghi nhận đã kiểm tra',fields:[
+    {k:'date',label:'Ngày kiểm tra',type:'date',value:today()},
+    {k:'by',label:'Người kiểm tra',value:'',ph:'vd: Lan'},
+    {k:'checks',label:'Danh sách kiểm tra',type:'checks',options:cfg().inspectList||[]},
+    {k:'found',label:'Vấn đề khác (mỗi dòng một vấn đề)',type:'textarea',rows:2,wide:1,ph:'vd: Vòi nước rỉ'},
+    {k:'note',label:'Ghi chú',value:'',wide:1}],
+    preview:v=>{const n=v.found.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).length+v.checks.filter(c=>c.bad).length;return(v.date?'Lần kiểm tra tới: <b>'+esc(fmtD(dstr(dnum(v.date)+ev)))+'</b>':'')+(n?'<br>Sẽ ghi '+n+' vấn đề mới cho phòng này.':'')},
+    validate:v=>!v.date?'Chọn ngày.':'',
+    onSave:async v=>{const t=[...v.checks.filter(c=>c.bad).map(c=>c.t+(c.note?' – '+c.note:'')),...v.found.split(/\r?\n/).map(x=>x.replace(/^[-•*\d.)\s]+/,'').trim()).filter(Boolean)];
+      await put('mlog',uid(),{room:rid,item:INS,date:v.date,by:v.by,note:v.note,found:t.length,checks:v.checks,cost:0});
+      for(const title of t)await put('issues',uid(),{room:rid,title,priority:'normal',note:'Phát hiện khi kiểm tra'+(v.by?' ('+v.by+')':''),status:'open',reported:v.date,started:'',due:'',fixed:'',cost:0,created:Date.now()});
+      toast('Đã ghi nhận kiểm tra phòng '+r.no+(t.length?' · '+t.length+' vấn đề':''))}});
+}
+function doneForm(key){
+  const[room,item]=key.split('|'),it=S.mitems.find(i=>i.id===item);if(!it)return;
+  const where=room==='_hotel'?'Toàn khách sạn':'Phòng '+roomNo(room);
+  const hist=S.mlog.filter(l=>l.room===room&&l.item===item).sort((a,b)=>String(b.date).localeCompare(a.date));
+  openForm({title:it.name+' · '+where,intro:'Chu kỳ '+esc(it.interval)+' ngày. '+(hist.length?'Các lần trước: '+hist.slice(0,5).map(l=>esc(fmtD(l.date))).join(', ')+'.':'Chưa có lần nào được ghi.'),ok:'Ghi nhận đã làm',fields:[
+    {k:'date',label:'Ngày làm',type:'date',value:today()},
+    {k:'cost',label:'Chi phí (nếu có)',type:'money',value:''},
+    {k:'note',label:'Ghi chú',value:'',wide:1,ph:'vd: Thay gas, thợ Minh'},
+    {k:'toExp',label:isMgr()?'Ghi chi phí này vào mục Chi phí':'Gửi chi phí này cho quản lý duyệt',type:'check',value:true,wide:1}],
+    preview:v=>v.date?'Lần tới: <b>'+esc(fmtD(dstr(dnum(v.date)+(+it.interval||0))))+'</b>':'',
+    validate:v=>!v.date?'Chọn ngày.':'',
+    onSave:async v=>{await put('mlog',uid(),{room,item,date:v.date,cost:v.cost||0,note:v.note});
+      if(v.toExp&&v.cost>0)await put('expenses',uid(),{date:v.date,cat:maintCat(),amount:v.cost,desc:it.name+' · '+where+(v.note?' · '+v.note:''),pay:'Tiền mặt',created:Date.now()});toast('Đã ghi nhận: '+it.name)}});
+}
+function bulkForm(){
+  const its=items();if(!its.length){toast('Chưa có hạng mục bảo trì.');return}
+  openForm({title:'Ghi nhận bảo trì hàng loạt',intro:'Dùng khi làm một việc cho nhiều phòng cùng lúc, ví dụ vệ sinh máy lạnh toàn bộ.',ok:'Ghi nhận',fields:[
+    {k:'item',label:'Việc',type:'select',options:its.map(i=>[i.id,i.name])},
+    {k:'date',label:'Ngày làm',type:'date',value:today()},
+    {k:'rooms',label:'Các phòng (để trống = tất cả phòng)',value:'',ph:'vd: 101, 102, 205',wide:1},
+    {k:'cost',label:'Tổng chi phí (nếu có)',type:'money',value:''},
+    {k:'note',label:'Ghi chú',value:''},
+    {k:'toExp',label:'Ghi tổng chi phí vào mục Chi phí',type:'check',value:true,wide:1}],
+    onSave:async v=>{const it=S.mitems.find(i=>i.id===v.item);let targets;
+      if((it.scope||'room')==='hotel')targets=['_hotel'];else{const want=v.rooms.split(/[,;\s]+/).filter(Boolean);targets=(want.length?S.rooms.filter(r=>want.includes(String(r.no))):S.rooms).map(r=>r.id)}
+      if(!targets.length){toast('Không tìm thấy phòng nào khớp.');return}
+      for(const room of targets)await put('mlog',uid(),{room,item:it.id,date:v.date,cost:v.cost?Math.round(v.cost/targets.length):0,note:v.note});
+      if(v.toExp&&v.cost>0)await put('expenses',uid(),{date:v.date,cat:maintCat(),amount:v.cost,desc:it.name+' · '+targets.length+' phòng'+(v.note?' · '+v.note:''),pay:'Tiền mặt',created:Date.now()});
+      toast('Đã ghi nhận '+it.name+' cho '+(targets[0]==='_hotel'?'toàn khách sạn':targets.length+' phòng'))}});
+}
+async function copyFixed(){
+  const prev=ymAdd(month,-1),src=S.expenses.filter(e=>e.fixed&&(e.date||'').slice(0,7)===prev);
+  if(!src.length){toast('Tháng trước chưa có khoản nào đánh dấu cố định.');return}
+  const[y,m]=month.split('-').map(Number),last=new Date(Date.UTC(y,m,0)).getUTCDate();let n=0;
+  for(const e of src){if(S.expenses.some(x=>x.fixed&&(x.date||'').slice(0,7)===month&&x.cat===e.cat&&(x.desc||'')===(e.desc||'')))continue;
+    const d=Math.min(Number(e.date.slice(8,10))||1,last);await put('expenses',uid(),{date:month+'-'+pad(d),cat:e.cat,amount:e.amount,desc:e.desc||'',pay:e.pay||'',fixed:true,created:Date.now()});n++}
+  toast(n?'Đã chép '+n+' khoản cố định sang '+ymLabel(month).toLowerCase():'Các khoản cố định đã có sẵn trong tháng này.');
+}
+
+/* ---------- Excel import / export ---------- */
+let xlsxP=null;
+const loadXLSX=()=>xlsxP||(xlsxP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlsxP=null;no(new Error('Không tải được thư viện Excel'))};document.head.appendChild(s)}));
+const looksDate=v=>!!parseDate(v);
+function mapBooking(r){
+  const ci=parseDate(r[0]),co=parseDate(r[1]);if(!ci||!co||!(dnum(co)>dnum(ci)))return null;
+  const rn=String(r[2]??'').trim(),room=S.rooms.find(x=>String(x.no)===rn);
+  const cs=String(r[3]??'').toLowerCase().trim(),chs=cfg().channels;
+  const ch=chs.find(c=>c.id===cs||c.name.toLowerCase()===cs)||chs.find(c=>cs&&(c.name.toLowerCase().includes(cs)||cs.includes(c.id)||cs.includes(c.name.toLowerCase().split(/[ ./]/)[0])))||chs.find(c=>c.id==='other')||chs[0];
+  const gross=parseMoney(r[5]);if(!(gross>0))return null;
+  return{checkin:ci,checkout:co,room:room?.id||'',channel:ch.id,chName:ch.name,pct:ch.pct,guest:String(r[4]??'').trim(),gross,status:'ok',paid:false,note:[room||!rn?'':'Phòng '+rn,String(r[6]??'').trim()].filter(Boolean).join(' · '),created:Date.now()};
+}
+function mapExpense(r){
+  const d=parseDate(r[0]),amount=parseMoney(r[2]);if(!d||!(amount>0))return null;
+  const cs=String(r[1]??'').trim(),cats=cfg().cats,cat=cats.find(c=>c.toLowerCase()===cs.toLowerCase())||cats.find(c=>cs&&c.toLowerCase().includes(cs.toLowerCase()))||cs||'Khác';
+  return{date:d,cat,amount,desc:String(r[3]??'').trim(),pay:'',created:Date.now()};
+}
+function importForm(kind){
+  const isB=kind==='b',cols=isB?'Ngày nhận | Ngày trả | Số phòng | Kênh | Tên khách | Tổng tiền | Ghi chú':'Ngày | Hạng mục | Số tiền | Nội dung';
+  let fileRows=null;
+  const parse=v=>{let rows=fileRows||String(v.paste||'').split(/\r?\n/).filter(l=>l.trim()).map(l=>l.split('\t'));rows=rows.filter(r=>r.some(c=>String(c??'').trim()));if(rows.length&&!looksDate(rows[0][0]))rows=rows.slice(1);const ok=[];let bad=0;for(const r of rows){const x=isB?mapBooking(r):mapExpense(r);x?ok.push(x):bad++}return{ok,bad}};
+  openForm({title:isB?'Nhập đặt phòng từ Excel':'Nhập chi phí từ Excel',intro:'Sắp các cột theo đúng thứ tự: <b>'+esc(cols)+'</b>. Chọn file Excel, hoặc bôi đen các dòng trong Excel rồi dán vào ô dưới. Dòng tiêu đề sẽ được bỏ qua.',ok:'Nhập dữ liệu',fields:[
+    {k:'file',label:'File Excel (.xlsx, .csv)',type:'file',wide:1},
+    {k:'paste',label:'Hoặc dán dữ liệu ở đây',type:'textarea',rows:6,wide:1}],
+    onChange:async e=>{if(e.target.name!=='file'||!e.target.files[0])return;const pv=$('#pv');pv.hidden=false;pv.textContent='Đang đọc file…';
+      try{const X=await loadXLSX(),buf=await e.target.files[0].arrayBuffer(),wb=X.read(buf,{cellDates:true});fileRows=X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});upd()}catch(x){pv.innerHTML='<b class="err">'+esc(x.message)+'</b>'}},
+    preview:v=>{const{ok,bad}=parse(v);if(!ok.length&&!bad)return'';const tot=ok.reduce((t,x)=>t+(isB?x.gross:x.amount),0);
+      return`Sẽ nhập <b>${ok.length}</b> dòng, tổng ${vnd(tot)}.${bad?` <span class="err">Bỏ qua ${bad} dòng thiếu ngày hoặc số tiền.</span>`:''}<br>`+ok.slice(0,3).map(x=>esc(isB?fmtD(x.checkin)+' → '+fmtD(x.checkout)+' · '+(roomNo(x.room)||'?')+' · '+x.chName+' · '+nf.format(x.gross):fmtD(x.date)+' · '+x.cat+' · '+nf.format(x.amount))).join('<br>')},
+    validate:v=>parse(v).ok.length?'':'Chưa có dòng hợp lệ nào.',
+    onSave:async v=>{const{ok}=parse(v);let n=0;toast('Đang nhập '+ok.length+' dòng…');
+      for(let i=0;i<ok.length;i+=4){await Promise.all(ok.slice(i,i+4).map(x=>put(isB?'bookings':'expenses',uid(),x).then(()=>n++,()=>{})));if(i%40===0)toast('Đã nhập '+n+'/'+ok.length+'…')}
+      toast('Đã nhập xong '+n+' dòng')}});
+}
+async function saveFile(name,data){
+  try{const c=await getClaude(),d=c?await c.use('downloads'):null;if(!d){toast('Chế độ xem này không tải file được.');return}await d.save({filename:name,data})}
+  catch(e){if(e?.code!=='declined')toast('Không tải được file: '+(e?.message||e?.code||e))}
+}
+async function exportXlsx(kind){
+  let X;try{X=await loadXLSX()}catch(e){toast(e.message);return}
+  const isB=kind==='b';
+  const rows=isB?[...S.bookings].sort((a,b)=>String(a.checkin).localeCompare(b.checkin)).map(k=>{const c=(k.gross||0)*(k.pct||0)/100;return{'Ngày nhận':k.checkin,'Ngày trả':k.checkout,'Số đêm':dnum(k.checkout)-dnum(k.checkin),'Phòng':roomNo(k.room),'Khách':k.guest||'','Số điện nhận':k.meterIn||'','Số điện trả':k.meterOut||'','Điện (kWh)':kwh(k)??'','Tiền điện':kwh(k)!=null?Math.round(kwh(k)*(k.elecPrice??cfg().elecPrice)):'','Kênh':chName(k.channel,k),'Tổng tiền phòng':k.gross||0,'Phí dịch vụ':k.fee||0,'Hoa hồng %':k.pct||0,'Hoa hồng':Math.round(c),'Thực nhận':Math.round((k.gross||0)-c+xtra(k)),'Trạng thái':k.status==='cancelled'?'Đã hủy':'Đã xác nhận','Đã thu':k.paid?'Có':'Chưa','Ghi chú':k.note||''}})
+    :[...S.expenses].sort((a,b)=>String(a.date).localeCompare(b.date)).map(e=>({'Ngày':e.date,'Hạng mục':e.cat,'Số tiền':e.amount||0,'Nội dung':e.desc||'','Thanh toán':e.pay||'','Cố định':e.fixed?'Có':''}));
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(rows),isB?'Dat phong':'Chi phi');
+  if(isB){const sum=[...Array(12)].map((_,i)=>{const ym=ymAdd(month,i-11),s=stats(ym);return{'Tháng':ym,'Doanh thu gộp':Math.round(s.gross),'Hoa hồng':Math.round(s.comm),'Doanh thu thuần':Math.round(s.net),'Chi phí':Math.round(s.exp),'Lãi/lỗ':Math.round(s.profit),'Công suất %':Math.round(s.occ*1000)/10,'ADR':Math.round(s.adr),'RevPAR':Math.round(s.revpar)}});X.utils.book_append_sheet(wb,X.utils.json_to_sheet(sum),'Lai lo 12 thang')}
+  const out=X.write(wb,{type:'array',bookType:'xlsx'});
+  await saveFile((isB?'dat-phong-':'chi-phi-')+today()+'.xlsx',new Blob([out]));
+}
+
+/* ---------- settings forms ---------- */
+function roomForm(r){const isNew=!r;r=r||{status:'ok'};
+  openForm({title:isNew?'Thêm phòng':'Sửa phòng '+r.no,fields:[{k:'no',label:'Số phòng',value:r.no},{k:'type',label:'Loại phòng',value:r.type,ph:'vd: Deluxe Double'},{k:'inspectEvery',label:'Kiểm tra phòng mỗi (ngày)',type:'number',value:r.inspectEvery||'',ph:'Để trống = '+(+insItem()?.interval||14)+' ngày'}],
+    validate:v=>!v.no?'Nhập số phòng.':S.rooms.some(x=>x.id!==r.id&&String(x.no)===v.no)?'Số phòng này đã có.':'',
+    onSave:v=>put('rooms',r.id||uid(),{...r,...v,inspectEvery:v.inspectEvery>0?v.inspectEvery:''}).then(()=>toast('Đã lưu phòng '+v.no)),
+    onDelete:isNew?null:()=>removeUndo('rooms',r,'Đã xóa phòng '+r.no)})}
+function channelForm(id){const c=cfg(),x=c.channels.find(k=>k.id===id),isNew=!x;
+  openForm({title:isNew?'Thêm kênh bán':'Sửa kênh '+x.name,fields:[{k:'name',label:'Tên kênh',value:x?.name},{k:'pct',label:'Hoa hồng (%)',type:'number',value:x?.pct??15}],
+    validate:v=>!v.name?'Nhập tên kênh.':(v.pct<0||v.pct>100)?'Hoa hồng từ 0 đến 100.':'',
+    onSave:v=>saveCfg({channels:isNew?[...c.channels,{id:uid(),...v}]:c.channels.map(k=>k.id===id?{...k,...v}:k)}).then(()=>toast('Đã lưu kênh')),
+    onDelete:isNew||c.channels.length<2?null:()=>{const prev=c.channels;saveCfg({channels:prev.filter(k=>k.id!==id)}).then(()=>toast('Đã xóa kênh',()=>saveCfg({channels:prev})))}})}
+function catForm(i){const c=cfg(),isNew=i==null||i==='';const old=isNew?'':c.cats[i];
+  openForm({title:isNew?'Thêm hạng mục chi phí':'Sửa hạng mục',fields:[{k:'name',label:'Tên hạng mục',value:old}],
+    validate:v=>!v.name?'Nhập tên.':c.cats.some((x,j)=>x===v.name&&String(j)!==String(i))?'Hạng mục này đã có.':'',
+    onSave:v=>saveCfg({cats:isNew?[...c.cats,v.name]:c.cats.map((x,j)=>String(j)===String(i)?v.name:x)}).then(()=>toast('Đã lưu')),
+    onDelete:isNew?null:()=>{const prev=c.cats;saveCfg({cats:prev.filter((_,j)=>String(j)!==String(i))}).then(()=>toast('Đã xóa hạng mục',()=>saveCfg({cats:prev})))}})}
+function mitemForm(id){const x=S.mitems.find(i=>i.id===id),isNew=!x;
+  openForm({title:isNew?'Thêm hạng mục bảo trì':'Sửa: '+x.name,fields:[{k:'name',label:'Tên việc',value:x?.name,ph:'vd: Vệ sinh máy lạnh'},{k:'interval',label:'Chu kỳ (ngày)',type:'number',value:x?.interval??90},{k:'scope',label:'Áp dụng cho',type:'select',options:[['room','Từng phòng'],['hotel','Toàn khách sạn']],value:x?.scope||'room'},{k:'order',label:'Thứ tự hiển thị',type:'number',value:x?.order??S.mitems.length+1}],
+    validate:v=>!v.name?'Nhập tên việc.':!(v.interval>0)?'Chu kỳ phải lớn hơn 0.':'',
+    onSave:v=>put('mitems',x?.id||uid(),{...(x||{}),...v}).then(()=>toast('Đã lưu')),
+    onDelete:isNew?null:()=>removeUndo('mitems',x,'Đã xóa hạng mục '+x.name)})}
+
+/* ---------- lễ tân: nhận / trả phòng, thu tiền, khách ---------- */
+const bkFind=id=>S.bookings.find(x=>x.id===id)||S.pb.find(x=>x.id===id);
+const hm=t=>t?new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}):'';
+const PT={deposit:'Đặt cọc',pay:'Thanh toán',refund:'Hoàn tiền'},PM=['Tiền mặt','Chuyển khoản','Thẻ','OTA thu hộ'];
+const dueOf=k=>(k.gross||0)+xtra(k);
+const paidOf=k=>{const ps=k.payments||[];if(!ps.length)return k.paid?dueOf(k):0;return ps.reduce((t,p)=>t+(p.type==='refund'?-1:1)*(p.amount||0),0)};
+const balOf=k=>Math.round(dueOf(k)-paidOf(k));
+const payTag=k=>{if(k.status==='cancelled')return'';const b=balOf(k),p=paidOf(k);return b<0?`<span class="tag ac">Thu thừa ${nf.format(-b)}, cần hoàn</span>`:b===0?'<span class="tag ok">Đã thu đủ</span>':p>0?`<span class="tag ac">Còn nợ ${nf.format(b)}</span>`:'<span class="tag ac">Chưa thu</span>'};
+const HK={dirty:'Bẩn',cleaning:'Đang dọn',clean:'Sạch, chờ kiểm',inspected:'Sẵn sàng (đã kiểm)',repair:'Đang sửa'};
+const roomHK=r=>openIssues(r.id).some(i=>i.status==='fixing')?'repair':r.hk||'inspected';
+async function setHK(rid,hk){const r=S.rooms.find(x=>x.id===rid);if(!r||r.hk===hk)return;try{await put('rooms',rid,{...r,hk,hkAt:Date.now(),hkBy:me?.id||''})}catch(e){}}
+const inHouseOf=rid=>[...S.bookings,...S.pb].find(x=>x.room===rid&&stayOf(x)==='in');
+const gName=g=>g?.name||'Khách';
+const guestsOf=k=>(k.guestIds||[]).map(id=>S.guests.find(g=>g.id===id)).filter(Boolean);
+const lastMeter=k=>Math.max(+k.meterIn||0,...(k.bills||[]).map(b=>+b.meterTo||0));
+function bkView(id){
+  const k=bkFind(id);if(!k)return;ctx={kind:'bk',id,fields:[]};
+  const st=stayOf(k),fl=stayFlag(k),n=dnum(k.checkout)-dnum(k.checkin),mgr=isMgr(),u=kwh(k),pr=k.elecPrice??cfg().elecPrice,ps=k.payments||[],gs=guestsOf(k),r=S.rooms.find(x=>x.id===k.room),hk=r?roomHK(r):'';
+  form.innerHTML=`<h2>Phòng ${esc(roomNo(k.room))} · ${esc(k.guest||'Khách')}</h2>
+  <p>${stayTag(k)} ${payTag(k)}${k.review==='pending'?' <span class="tag">Chờ quản lý duyệt</span>':''}${isApt(k)?' <span class="tag">Căn hộ theo tháng</span>':''}</p>
+  ${st==='booked'&&hk&&hk!=='inspected'&&hk!=='clean'?`<p class="err">Phòng đang: ${esc(HK[hk])}. Chưa nên giao cho khách.</p>`:''}
+  <table><tbody>
+   <tr><td>Kênh</td><td><b>${esc(chName(k.channel,k))}</b></td></tr>
+   <tr><td>Ngày nhận → trả</td><td><b>${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}</b> (${n} đêm)</td></tr>
+   ${k.inAt?`<tr><td>Đã nhận phòng</td><td>${esc(hm(k.inAt))}${k.inBy?' · '+esc(nameOf(k.inBy)):''}</td></tr>`:''}
+   ${k.outAt?`<tr><td>Đã trả phòng</td><td>${esc(hm(k.outAt))}${k.outBy?' · '+esc(nameOf(k.outBy)):''}</td></tr>`:''}
+   ${isApt(k)&&(k.meterIn>0)?`<tr><td>Số điện</td><td>${nf.format(k.meterIn||0)}${lastMeter(k)>k.meterIn||k.meterOut>0?' → '+nf.format(k.meterOut>0?k.meterOut:lastMeter(k)):''}${u!=null?' · '+nf.format(u)+' kWh · '+vnd(u*pr):''}</td></tr>`:''}
+   ${k.note?`<tr><td>Ghi chú</td><td>${esc(k.note)}</td></tr>`:''}
+  </tbody></table>
+  <h3 style="margin-top:18px">Khách lưu trú (${gs.length})</h3>
+  ${gs.length?`<ul class="list">${gs.map(g=>`<li><span><b>${esc(g.name)}</b> · ${esc(g.docType||'')} ${esc(g.docNo||'')} · ${esc(g.nat||'')}${g.dob?' · sinh '+esc(fmtD(g.dob)):''}${g.phone?' · '+esc(g.phone):''}${(g.photos||[]).length?` · <a href="/_blob/${esc(g.photos[0])}" target="_blank" rel="noopener">ảnh giấy tờ</a>`:''}${g.stays>1?' <span class="tag">Khách quay lại '+g.stays+' lần</span>':''}</span><span><button type="button" class="sm ghost" data-act="gEdit" data-id="${esc(k.id+'|'+g.id)}">Sửa</button> <button type="button" class="sm ghost danger" data-act="gDrop" data-id="${esc(k.id+'|'+g.id)}">Bỏ</button></span></li>`).join('')}</ul>`:'<p class="note">Chưa có giấy tờ khách. Cần nhập để khai báo lưu trú.</p>'}
+  <p><button type="button" class="ghost" data-act="gAdd" data-id="${esc(k.id)}">+ Thêm khách (CCCD / hộ chiếu)</button></p>
+  <h3 style="margin-top:18px">Thu tiền</h3>
+  <table><tbody>
+   <tr><td>Tiền phòng</td><td class="n">${nf.format(k.gross||0)}</td></tr>
+   ${k.fee?`<tr><td>Phí dịch vụ</td><td class="n">${nf.format(k.fee)}</td></tr>`:''}
+   ${elecAmt(k)?`<tr><td>Tiền điện</td><td class="n">${nf.format(elecAmt(k))}</td></tr>`:''}
+   <tr><td><b>Tổng phải thu</b></td><td class="n"><b>${nf.format(dueOf(k))}</b></td></tr>
+   ${ps.map(p=>`<tr><td>${esc(PT[p.type]||'Thu')} · ${esc(fmtD(p.date))} · ${esc(p.method||'')}${p.note?' · '+esc(p.note):''}${p.by?' · '+esc(nameOf(p.by)):''}</td><td class="n">${p.type==='refund'?'−':''}${nf.format(p.amount||0)} <button type="button" class="sm ghost" data-act="rcpt" data-id="${esc(k.id+'|'+p.id)}">Phiếu</button>${mgr?` <button type="button" class="sm ghost danger" data-act="payDel" data-id="${esc(k.id+'|'+p.id)}">Xóa</button>`:''}</td></tr>`).join('')}
+   ${!ps.length&&k.paid?'<tr><td>Đã đánh dấu thu đủ (trước khi có sổ thu tiền)</td><td class="n">'+nf.format(dueOf(k))+'</td></tr>':''}
+   <tr><td><b>${balOf(k)>0?'Còn phải thu':balOf(k)<0?'Thu dư':'Đã thu đủ'}</b></td><td class="n"><b class="${balOf(k)>0?'err':''}">${nf.format(Math.abs(balOf(k)))}</b></td></tr>
+  </tbody></table>
+  <p><button type="button" class="ghost" data-act="pay" data-id="${esc(k.id)}">+ Thu tiền / đặt cọc</button></p>
+  ${isApt(k)?`<h3 style="margin-top:18px">Hóa đơn tháng (căn hộ)</h3>${(k.bills||[]).length?`<table><thead><tr><th>Kỳ</th><th class="n">kWh</th><th class="n">Tổng</th><th>Hạn đóng</th><th></th></tr></thead><tbody>${(k.bills||[]).map(b=>{const pd=billPaid(k,b);return`<tr><td>${esc(fmtD(b.from))} → ${esc(fmtD(b.to))}</td><td class="n">${nf.format(b.kwh||0)}</td><td class="n">${nf.format(b.total)}</td><td>${esc(fmtD(b.due))} ${pd>=b.total?'<span class="tag ok">Đã đóng</span>':dnum(b.due)<dnum(today())?'<span class="tag ac">Quá hạn</span>':'<span class="tag">Chưa đóng</span>'}</td><td style="white-space:nowrap"><button type="button" class="sm ghost" data-act="billView" data-id="${esc(k.id+'|'+b.id)}">Xem / in</button>${pd<b.total?` <button type="button" class="sm pri" data-act="billPay" data-id="${esc(k.id+'|'+b.id)}">Thu</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Chưa có hóa đơn tháng nào.</p>'}${st==='in'?`<p><button type="button" class="ghost" data-act="billNew" data-id="${esc(k.id)}">+ Chốt số điện, lập hóa đơn tháng</button></p>`:''}`:''}
+  ${fl==='late'?'<p class="err">Khách đã quá ngày đến mà chưa nhận phòng. Bấm Nhận phòng nếu khách đã đến, hoặc Không đến.</p>':fl==='over'?'<p class="err">Đã quá ngày trả phòng mà chưa bấm Trả phòng.</p>':''}
+  <div class="acts" style="flex-wrap:wrap">
+    <button type="button" class="ghost" data-act="editB" data-id="${esc(id)}">Sửa chi tiết</button>
+    ${st==='booked'?`<button type="button" class="ghost danger" data-act="bkNoShow" data-id="${esc(id)}">Không đến</button><button type="button" class="ghost danger" data-act="bkCancel" data-id="${esc(id)}">Hủy đặt phòng</button>`:''}
+    ${st==='in'||st==='out'||st==='noshow'?`<button type="button" class="ghost" data-act="bkUndo" data-id="${esc(id)}">Hoàn tác bước trước</button>`:''}
+    <span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button>
+    ${st==='booked'?`<button type="button" class="pri" data-act="bkIn" data-id="${esc(id)}">Nhận phòng</button>`:''}
+    ${st==='in'?`<button type="button" class="pri" data-act="bkOut" data-id="${esc(id)}">Trả phòng</button>`:''}
+  </div>`;
+  if(!dlg.open)dlg.showModal();
+}
+const bkSet=(k,patch)=>put('bookings',k.id,{...k,...patch},{ops:true});
+const withPaid=k=>({...k,paid:balOf(k)<=0});
+function payForm(id,pre={}){const k=bkFind(id);if(!k)return;const b=balOf(k);
+  openForm({title:'Thu tiền · phòng '+roomNo(k.room)+' · '+(k.guest||'Khách'),intro:'Tổng phải thu '+vnd(dueOf(k))+' · đã thu '+vnd(paidOf(k))+' · <b>còn '+vnd(Math.max(0,b))+'</b>',ok:'Lưu và in phiếu',fields:[
+    {k:'type',label:'Loại',type:'select',options:Object.entries(PT),value:pre.type||(k.stay==='in'||k.stay==='out'?'pay':'deposit')},
+    {k:'amount',label:'Số tiền',type:'money',value:pre.amount??(b>0?b:'')},
+    {k:'method',label:'Hình thức',type:'select',options:PM,value:pre.method||(chOf(k.channel)&&!['direct','other'].includes(k.channel)&&!paidOf(k)?'Tiền mặt':'Tiền mặt')},
+    {k:'date',label:'Ngày thu',type:'date',value:today()},
+    {k:'note',label:'Nội dung',value:pre.note||'',wide:1,ph:'vd: cọc giữ phòng, tiền phòng 3 đêm'}],
+    validate:v=>v.amount>0?'':'Nhập số tiền.',
+    onSave:async v=>{const k2=bkFind(id);const p={id:uid(),type:v.type,amount:v.amount,method:v.method,date:v.date||today(),note:v.note,by:me?.id||'',at:Date.now(),...(pre.billId?{billId:pre.billId}:{})};
+      const nk={...k2,payments:[...(k2.payments||[]),...(!(k2.payments||[]).length&&k2.paid?[{id:uid(),type:'pay',amount:dueOf(k2),method:'Không rõ',date:k2.checkin,note:'Đã thu trước đây',at:0}]:[]),p]};
+      await bkSet(k2,withPaid(nk));toast('Đã thu '+vnd(v.amount));receipt(id,p.id)}})}
+const billPaid=(k,b)=>(k.payments||[]).filter(p=>p.billId===b.id).reduce((t,p)=>t+(p.type==='refund'?-1:1)*(p.amount||0),0);
+function docShell(title,body){const c=cfg();return`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;color:#111}h1{font-size:22px;margin:0}h2{font-size:18px;margin:18px 0 6px}table{width:100%;border-collapse:collapse;margin:10px 0}td,th{padding:6px 4px;border-bottom:1px solid #ddd;text-align:left}td.n,th.n{text-align:right}.tot td{font-weight:700;border-top:2px solid #111}.sig{display:flex;justify-content:space-between;margin-top:40px;text-align:center}.sig div{width:45%}small{color:#666}</style></head><body><h1>${esc(c.hotel)}</h1>${body}</body></html>`}
+function receiptHtml(k,p){return docShell('Phiếu thu',`<h2>PHIẾU ${p.type==='refund'?'CHI (HOÀN TIỀN)':'THU'}</h2><small>Số: ${esc(String(p.id).slice(0,8).toUpperCase())} · Ngày ${esc(fmtD(p.date))}</small>
+  <table><tr><td>Khách</td><td>${esc(k.guest||'')}</td></tr><tr><td>Phòng</td><td>${esc(roomNo(k.room))} (${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))})</td></tr><tr><td>Nội dung</td><td>${esc(PT[p.type]||'')}${p.note?': '+esc(p.note):''}</td></tr><tr><td>Hình thức</td><td>${esc(p.method||'')}</td></tr><tr class="tot"><td>Số tiền</td><td class="n">${nf.format(p.amount||0)} đ</td></tr><tr><td>Tổng phải thu</td><td class="n">${nf.format(dueOf(k))} đ</td></tr><tr><td>Đã thu đến nay</td><td class="n">${nf.format(paidOf(k))} đ</td></tr><tr><td>Còn lại</td><td class="n">${nf.format(Math.max(0,balOf(k)))} đ</td></tr></table>
+  <div class="sig"><div>Người nộp tiền<br><br><br>&nbsp;</div><div>Người thu tiền<br><br><br>${esc(p.by?nameOf(p.by):'')}</div></div>`)}
+function billHtml(k,b){const pr=b.price;return docShell('Hóa đơn tháng',`<h2>THÔNG BÁO PHÍ / HÓA ĐƠN THÁNG</h2><small>Kỳ ${esc(fmtD(b.from))} → ${esc(fmtD(b.to))} · Hạn đóng ${esc(fmtD(b.due))}</small>
+  <table><tr><td>Khách</td><td colspan="2">${esc(k.guest||'')}</td></tr><tr><td>Căn hộ / phòng</td><td colspan="2">${esc(roomNo(k.room))}</td></tr>
+  <tr><th>Khoản</th><th>Chi tiết</th><th class="n">Thành tiền</th></tr>
+  <tr><td>Tiền thuê</td><td></td><td class="n">${nf.format(b.rent||0)}</td></tr>
+  <tr><td>Tiền điện</td><td>${nf.format(b.meterFrom)} → ${nf.format(b.meterTo)} = ${nf.format(b.kwh)} kWh × ${nf.format(pr)}</td><td class="n">${nf.format(b.elec||0)}</td></tr>
+  ${b.fee?`<tr><td>Dịch vụ</td><td>${esc(b.feeNote||'')}</td><td class="n">${nf.format(b.fee)}</td></tr>`:''}
+  <tr class="tot"><td colspan="2">Tổng cộng</td><td class="n">${nf.format(b.total)} đ</td></tr>
+  <tr><td colspan="2">Đã đóng</td><td class="n">${nf.format(billPaid(k,b))} đ</td></tr></table>
+  <p><small>Vui lòng thanh toán trước ngày ${esc(fmtD(b.due))}.</small></p>`)}
+function showDoc(title,html,file){ctx={kind:'doc',fields:[]};
+  form.innerHTML=`<h2>${esc(title)}</h2><iframe id="docF" style="width:100%;height:60vh;border:1px solid var(--line);border-radius:8px;background:#fff"></iframe><div class="acts"><button type="button" class="ghost" data-d="cancel">Đóng</button><span class="sp"></span><button type="button" class="ghost" id="docDl">Tải file</button><button type="button" class="pri" id="docPr">In</button></div>`;
+  const f=$('#docF');f.srcdoc=html;$('#docDl').onclick=()=>saveFile(file,new Blob([html],{type:'text/html'}));$('#docPr').onclick=()=>{try{f.contentWindow.print()}catch(e){toast('Không in trực tiếp được, hãy bấm Tải file rồi in.')}};
+  if(!dlg.open)dlg.showModal()}
+function receipt(id,pid){const k=bkFind(id),p=(k?.payments||[]).find(x=>x.id===pid);if(!k||!p)return;showDoc('Phiếu thu',receiptHtml(k,p),'phieu-thu-'+roomNo(k.room)+'-'+p.date+'.html')}
+function billNew(id){const k=bkFind(id);if(!k)return;const last=(k.bills||[]).slice(-1)[0],from=last?dstr(dnum(last.to)):k.checkin,mf=lastMeter(k),pr=k.elecPrice??cfg().elecPrice,n=dnum(k.checkout)-dnum(k.checkin);
+  const to=dstr(Math.min(dnum(today()),dnum(k.checkout))),rentDef=Math.round((k.gross||0)*Math.max(0,dnum(to)-dnum(from))/Math.max(1,n)/1000)*1000;
+  openForm({title:'Chốt số điện · hóa đơn tháng · '+roomNo(k.room),intro:'Số điện đầu kỳ: <b>'+nf.format(mf)+'</b>. Tiền thuê gợi ý theo số ngày trong kỳ, sửa được.',ok:'Lập hóa đơn',fields:[
+    {k:'from',label:'Từ ngày',type:'date',value:from},{k:'to',label:'Đến ngày',type:'date',value:to},
+    {k:'meterTo',label:'Số công tơ cuối kỳ',type:'number',value:''},{k:'rent',label:'Tiền thuê kỳ này',type:'money',value:rentDef},
+    {k:'fee',label:'Dịch vụ khác (nước, giặt, rác…)',type:'money',value:''},{k:'feeNote',label:'Ghi chú dịch vụ',value:''},
+    {k:'due',label:'Hạn đóng',type:'date',value:dstr(dnum(today())+5)}],
+    preview:v=>{const kw=v.meterTo-mf;if(!(v.meterTo>0))return'';if(kw<0)return'<span class="err">Số cuối kỳ nhỏ hơn đầu kỳ.</span>';return`Điện: ${nf.format(kw)} kWh × ${nf.format(pr)} = ${vnd(kw*pr)} · <b>Tổng: ${vnd((v.rent||0)+kw*pr+(v.fee||0))}</b>`},
+    validate:v=>!(v.meterTo>=mf)?'Nhập số công tơ cuối kỳ (không nhỏ hơn '+nf.format(mf)+').':!(dnum(v.to)>dnum(v.from))?'Ngày cuối kỳ phải sau ngày đầu kỳ.':'',
+    onSave:async v=>{const k2=bkFind(id),kw=v.meterTo-mf,el=Math.round(kw*pr),b={id:uid(),from:v.from,to:v.to,meterFrom:mf,meterTo:v.meterTo,kwh:kw,price:pr,elec:el,rent:v.rent||0,fee:v.fee||0,feeNote:v.feeNote,total:Math.round((v.rent||0)+el+(v.fee||0)),due:v.due,at:Date.now(),by:me?.id||''};
+      await bkSet(k2,{bills:[...(k2.bills||[]),b],fee:(k2.fee||0)+(v.fee||0)});toast('Đã lập hóa đơn '+vnd(b.total));showDoc('Hóa đơn tháng',billHtml(bkFind(id),b),'hoa-don-'+roomNo(k.room)+'-'+b.to+'.html')}})}
+function bkIn(id){const k=bkFind(id);if(!k)return;const t=today(),early=dnum(k.checkin)>dnum(t),r=S.rooms.find(x=>x.id===k.room),hk=r?roomHK(r):'';
+  const busy=[...S.bookings,...S.pb].find(x=>x.id!==k.id&&x.room===k.room&&stayOf(x)==='in');
+  openForm({title:'Nhận phòng '+roomNo(k.room)+' · '+(k.guest||'Khách'),ok:'Xác nhận nhận phòng',
+    intro:(early?'<b class="err">Khách đến sớm hơn ngày đặt ('+esc(fmtD(k.checkin))+'). Ngày nhận sẽ đổi thành hôm nay.</b><br>':'')+(busy?'<b class="err">Phòng này đang có khách '+esc(busy.guest||'')+' chưa trả phòng.</b><br>':'')+(hk&&hk!=='inspected'&&hk!=='clean'?'<b class="err">Phòng đang: '+esc(HK[hk])+'.</b><br>':'')+'Còn phải thu: <b>'+vnd(Math.max(0,balOf(k)))+'</b>.'+(guestsOf(k).length?'':' Sau khi nhận phòng, app sẽ mở ô nhập giấy tờ khách.'),
+    fields:[...(isApt(k)?[{k:'meterIn',label:'Số công tơ điện lúc nhận',type:'number',value:k.meterIn||''}]:[]),{k:'amount',label:'Thu tiền / đặt cọc lúc nhận phòng (nếu có)',type:'money',value:''},{k:'method',label:'Hình thức',type:'select',options:PM,value:'Tiền mặt'},{k:'note',label:'Ghi chú',value:k.note||'',wide:1,ph:'vd: giờ đến, yêu cầu đặc biệt'}],
+    onSave:async v=>{let nk={...k,stay:'in',inAt:Date.now(),inBy:me?.id||'',meterIn:v.meterIn||k.meterIn||'',note:v.note,...(early?{checkin:t}:{})};
+      if(v.amount>0)nk.payments=[...(k.payments||[]),{id:uid(),type:paidOf(k)>0?'pay':'deposit',amount:v.amount,method:v.method,date:t,note:'Thu lúc nhận phòng',by:me?.id||'',at:Date.now()}];
+      await bkSet(k,withPaid(nk));toast('Đã nhận phòng '+roomNo(k.room));if(!guestsOf(k).length)guestForm(k.id)}})}
+function bkOut(id){const k=bkFind(id);if(!k)return;const t=today(),pr=k.elecPrice??cfg().elecPrice,diff=dnum(k.checkout)-dnum(t),lm=lastMeter(k),nOut=diff===0?k.checkout:dstr(Math.max(dnum(t),dnum(k.checkin)+1)),n0=Math.max(1,dnum(k.checkout)-dnum(k.checkin)),n1=Math.max(1,dnum(nOut)-dnum(k.checkin)),sug=Math.round((+k.gross||0)/n0*n1/1000)*1000,chg=n1!==n0&&!isApt(k);
+  openForm({title:'Trả phòng '+roomNo(k.room)+' · '+(k.guest||'Khách'),ok:'Xác nhận trả phòng',
+    intro:(diff>0?'<b class="err">Khách trả sớm. Đặt '+n0+' đêm, thực tế tính '+n1+' đêm (ngày trả đổi thành '+fmtD(nOut)+').</b><br>':diff<0?'<b class="err">Khách trả trễ '+(-diff)+' ngày so với ngày đặt. Ngày trả đổi thành hôm nay ('+n1+' đêm).</b><br>':'')+(chg?'Kiểm tra lại <b>Tiền phòng</b> bên dưới: theo giá mỗi đêm thì '+n1+' đêm ≈ '+vnd(sug)+'. Khách OTA không hoàn tiền thì giữ nguyên.<br>':'')+'Sau khi trả phòng, phòng chuyển sang <b>Bẩn</b> và được giao Buồng phòng dọn hôm nay.',
+    fields:[...(chg?[{k:'gross',label:'Tiền phòng (đặt '+n0+' đêm: '+vnd(+k.gross||0)+')',type:'money',value:k.gross||0}]:[]),...(isApt(k)&&lm>0?[{k:'meterOut',label:'Số công tơ điện lúc trả (lần chốt gần nhất: '+nf.format(lm)+')',type:'number',value:k.meterOut||''}]:[]),{k:'fee',label:'Phí dịch vụ (tổng, tính vào doanh thu)',type:'money',value:k.fee||''},{k:'amount',label:'Thu thêm lúc trả phòng',type:'money',value:''},{k:'method',label:'Hình thức',type:'select',options:PM,value:'Tiền mặt'}],
+    preview:v=>{const nk={...k,fee:v.fee||0,...(chg?{gross:v.gross||0}:{}),...(v.meterOut>0?{meterOut:v.meterOut}:{})},u=v.meterOut>0&&lm>0?v.meterOut-lm:null;
+      return(u!=null&&u<0?'<span class="err">Số điện lúc trả nhỏ hơn lần chốt trước.</span><br>':u!=null?'Điện từ lần chốt cuối: <b>'+nf.format(u)+' kWh</b> = '+vnd(u*pr)+'<br>':'')+'Tổng phải thu '+vnd(dueOf(nk))+' · đã thu '+vnd(paidOf(nk))+(()=>{const r=dueOf(nk)-paidOf(nk)-(v.amount||0);return r<0?' · <b class="err">thu thừa '+vnd(-r)+', cần hoàn lại khách (ghi Hoàn tiền)</b>':' · <b>còn '+vnd(r)+'</b>'})()},
+    validate:v=>v.meterOut>0&&v.meterOut<lm?'Số điện lúc trả phải lớn hơn hoặc bằng lần chốt trước.':'',
+    onSave:async v=>{let nk={...k,stay:'out',outAt:Date.now(),outBy:me?.id||'',...(v.meterOut>0?{meterOut:v.meterOut}:{}),fee:v.fee||0,...(chg?{gross:v.gross||0}:{}),...(nOut!==k.checkout?{checkout:nOut}:{})};
+      if(v.amount>0)nk.payments=[...(k.payments||[]),{id:uid(),type:'pay',amount:v.amount,method:v.method,date:t,note:'Thu lúc trả phòng',by:me?.id||'',at:Date.now()}];
+      await bkSet(k,withPaid(nk));await setHK(k.room,'dirty');
+      const cidT=t+'_'+k.room;if(!(t===cDate&&cleanOf(k.room))){try{await db.collection('cleaning').doc(cidT).set({date:t,room:k.room,type:'checkout',note:'Khách '+(k.guest||'')+' vừa trả phòng',status:'todo',photos:[],by:me?.id||'',created:Date.now()})}catch(e){}}
+      const b=balOf(bkFind(id)||nk);toast('Đã trả phòng '+roomNo(k.room)+(b>0?'. Khách còn nợ '+vnd(b):'. Đã giao Buồng phòng dọn.'))}})}
+const NAT_VN=/^(vn|việt nam|viet nam|vietnam)$/i;
+function guestForm(bid,gid){const k=bkFind(bid);if(!k)return;const g=gid?S.guests.find(x=>x.id===gid):null;let files=[];
+  openForm({title:(g?'Sửa thông tin khách':'Thêm khách lưu trú')+' · phòng '+roomNo(k.room),intro:'Thông tin để khai báo lưu trú. Khách cũ: chọn ở ô đầu, hoặc nhập số giấy tờ, app tự nhận ra khách quay lại.',ok:'Lưu khách',fields:[
+    ...(g?[]:[{k:'pick',label:'Chọn khách cũ (nếu có)',type:'select',options:[['','— Khách mới —'],...[...S.guests].sort((a,b)=>String(a.name).localeCompare(b.name,'vi')).map(x=>[x.id,x.name+(x.docNo?' · '+x.docNo:'')])],value:''}]),
+    {k:'name',label:'Họ và tên',value:g?.name||(guestsOf(k).length?'':k.guest||'')},
+    {k:'docType',label:'Loại giấy tờ',type:'select',options:['CCCD','Hộ chiếu','Giấy tờ khác'],value:g?.docType||'CCCD'},
+    {k:'docNo',label:'Số giấy tờ',value:g?.docNo||''},
+    {k:'nat',label:'Quốc tịch',type:'combo',options:['Việt Nam','Hàn Quốc','Trung Quốc','Nhật Bản','Mỹ','Úc','Nga','Pháp','Đức','Anh','Ấn Độ','Đài Loan','Singapore','Thái Lan','Malaysia'],value:g?.nat||'Việt Nam'},
+    {k:'dob',label:'Ngày sinh',type:'date',value:g?.dob||''},
+    {k:'gender',label:'Giới tính',type:'select',options:['Nam','Nữ','Khác'],value:g?.gender||'Nam'},
+    {k:'phone',label:'Điện thoại',value:g?.phone||''},
+    {k:'address',label:'Địa chỉ / nơi cư trú',value:g?.address||'',wide:1},
+    ...(AS?[{k:'photo',label:'Ảnh giấy tờ (chụp hai mặt nếu là CCCD)',type:'file',wide:1}]:[])],
+    onChange:e=>{if(e.target.name==='photo')files=[...e.target.files];if(e.target.name==='pick'){const x=S.guests.find(y=>y.id===e.target.value);if(x)for(const f of['name','docType','docNo','nat','dob','gender','phone','address'])if(form.elements[f])form.elements[f].value=x[f]||''}},
+    preview:v=>{const ex=v.docNo&&S.guests.find(x=>x.id!==g?.id&&x.docNo===v.docNo.trim());return ex?'Khách quay lại: <b>'+esc(ex.name)+'</b>, đã ở '+(ex.stays||1)+' lần.':''},
+    validate:v=>v.name?'':'Nhập họ tên khách.',
+    onSave:async v=>{const ex=g||(v.pick&&S.guests.find(x=>x.id===v.pick))||(v.docNo&&S.guests.find(x=>x.docNo===v.docNo.trim()));
+      const id=ex?.id||('g'+(v.docNo?'-'+v.docNo.replace(/[^a-z0-9]/gi,'').toUpperCase():'')+'-'+uid().slice(0,6));
+      let photos=[...(ex?.photos||[])];for(const f of files){try{const b=await shrink(f);const a=await AS.upload(b,{type:b.type||'image/jpeg'});photos.push(a.id)}catch(e){toast('Không tải được ảnh giấy tờ: '+(e?.message||e?.code))}}
+      const k2=bkFind(bid),linked=(k2.guestIds||[]).includes(id);
+      const data={name:v.name,docType:v.docType,docNo:(v.docNo||'').trim(),nat:v.nat||'Việt Nam',dob:v.dob,gender:v.gender,phone:v.phone,address:v.address,photos,stays:(ex?.stays||0)+(linked?0:1),last:k2.checkin,created:ex?.created||Date.now()};
+      await put('guests',id,data);if(!linked)await bkSet(k2,{guestIds:[...(k2.guestIds||[]),id],...(!(k2.guestIds||[]).length&&!k2.guest?{guest:v.name}:{})});
+      toast('Đã lưu khách '+v.name);bkView(bid)}})}
+function declRows(d){const out=[];for(const k of [...S.bookings,...S.pb]){if(k.status==='cancelled'||stayOf(k)==='noshow'||stayOf(k)==='booked')continue;if(!(dnum(k.checkin)<=dnum(d)&&dnum(d)<dnum(k.checkout)||k.checkin===d))continue;
+    const gs=guestsOf(k);if(!gs.length)out.push({k,g:null});else gs.forEach(g=>out.push({k,g}))}return out.sort((a,b)=>String(roomNo(a.k.room)).localeCompare(String(roomNo(b.k.room)),'vi',{numeric:true}))}
+async function exportDecl(d){let X;try{X=await loadXLSX()}catch(e){toast(e.message);return}
+  const rows=declRows(d).filter(x=>x.g),sheet=f=>rows.filter(x=>f(NAT_VN.test(x.g.nat||'Việt Nam'))).map((x,i)=>({'STT':i+1,'Họ và tên':x.g.name,'Ngày sinh':x.g.dob?fmtD(x.g.dob):'','Giới tính':x.g.gender||'','Quốc tịch':x.g.nat||'','Loại giấy tờ':x.g.docType||'','Số giấy tờ':x.g.docNo||'','Điện thoại':x.g.phone||'','Địa chỉ':x.g.address||'','Phòng':roomNo(x.k.room),'Ngày đến':fmtD(x.k.checkin),'Ngày đi dự kiến':fmtD(x.k.checkout)}));
+  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(sheet(v=>v)),'Nguoi Viet Nam');X.utils.book_append_sheet(wb,X.utils.json_to_sheet(sheet(v=>!v)),'Nguoi nuoc ngoai');
+  await saveFile('khai-bao-luu-tru-'+d+'.xlsx',new Blob([X.write(wb,{type:'array',bookType:'xlsx'})]))}
+/* ---------- buồng phòng ---------- */
+function assignForm(rid){const x=cleanOf(rid),r=S.rooms.find(y=>y.id===rid);
+  openForm({title:'Giao dọn phòng '+(r?.no||''),intro:'Ngày '+esc(fmtD(cDate))+'. Phòng sẽ hiện màu đỏ ở tab Buồng phòng.',ok:'Giao dọn',fields:[
+    {k:'type',label:'Loại dọn',type:'select',options:Object.entries(CT),value:x?.type||(outRooms(cDate).includes(rid)?'checkout':'stay')},
+    {k:'note',label:'Dặn thêm (nếu có)',value:x?.note||'',wide:1,ph:'vd: khách check-in 14h, cần xong trước 13h'}],
+    onSave:v=>put('cleaning',cid(rid),{...(x||{}),date:cDate,room:rid,type:v.type,note:v.note,status:x?.status||'todo',photos:x?.photos||[],by:x?.by||me?.id||'',created:x?.created||Date.now()}).then(()=>toast('Đã giao dọn phòng '+(r?.no||''))),
+    onDelete:x&&x.status==='todo'&&!(x.photos||[]).length?()=>del('cleaning',x.id).then(()=>toast('Đã bỏ giao dọn phòng '+(r?.no||''))):null})}
+function cleanView(rid){
+  const r=S.rooms.find(y=>y.id===rid),x=cleanOf(rid);
+  if(!x){if(dlg.open&&ctx?.kind==='clean')dlg.close();if(canAssign())assignForm(rid);else toast('Phòng '+(r?.no||'')+' không cần dọn trong ngày này.');return}
+  ctx={kind:'clean',rid,fields:[]};
+  const c=cfg(),mp=+c.minPhotos||5,ph=x.photos||[],areas=[...new Set([...(c.cleanAreas||[]),...ph.map(p=>p.area)])];
+  const edit=(x.status==='doing'||x.status==='todo')&&(role()==='housekeeping'||isMgr()||x.cleaner===me?.id),mgr=isMgr();
+  const miss=areas.filter(a=>!ph.some(p=>p.area===a));
+  form.innerHTML=`<h2>Dọn phòng ${esc(r?.no||'')}${r?.type?' · '+esc(r.type):''}</h2>
+  <p class="note">${esc(fmtD(x.date))} · ${esc(CT[x.type]||'')} · <b>${esc(CS[x.status]||x.status)}</b>${x.cleaner?' · Người dọn: '+esc(nameOf(x.cleaner)):''}${x.started?' · Bắt đầu '+new Date(x.started).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}${x.finished?' · Xong '+new Date(x.finished).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'}):''}</p>
+  ${x.note?`<div class="banner">Dặn: ${esc(x.note)}</div>`:''}${x.redo?`<div class="banner"><b>Quản lý yêu cầu dọn lại:</b> ${esc(x.redo)}</div>`:''}
+  ${x.status==='todo'?(edit?`<p><button type="button" class="pri" data-act="cStart" data-id="${esc(rid)}">Bắt đầu dọn</button></p>`:''):`
+  <p style="margin:12px 0 0"><b>${ph.length}/${mp} ảnh</b>${ph.length<mp?` · cần thêm ${mp-ph.length} ảnh`:' · đủ ảnh'}${miss.length&&edit?' · chưa chụp: '+esc(miss.join(', ')):''}</p><div class="meter"><i class="${ph.length>=mp?'full':''}" style="width:${Math.min(100,ph.length/mp*100)}%"></i></div>
+  ${edit&&!AS?'<div class="banner">Tài khoản này chưa tải ảnh lên được. Chủ app cần mời bạn với quyền Editor (nút Share).</div>':''}
+  <div class="areas">${areas.map((a,ai)=>{const ps=ph.filter(p=>p.area===a);return`<div class="area ${edit&&!ps.length?'miss':''}"><h4>${esc(a)} <span class="note">${ps.length} ảnh</span></h4><div class="thumbs">${ps.map(p=>`<div class="thumb"><a href="/_blob/${esc(p.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(p.id)}" alt="${esc(a)}" loading="lazy"></a>${edit?`<button type="button" class="ghost danger" data-act="cDelP" data-id="${esc(p.id)}" aria-label="Xóa ảnh">✕</button>`:''}</div>`).join('')}${edit&&AS?`<label class="upbtn">Chụp / chọn ảnh<input type="file" accept="image/*" capture="environment" multiple data-area="${ai}"></label>`:''}</div></div>`}).join('')}</div>
+  <p class="preview" id="cUp" hidden></p>`}
+  <div class="acts">${canAssign()&&x.status==='todo'?`<button type="button" class="ghost" data-act="cAssign" data-id="${esc(rid)}">Sửa / bỏ giao</button>`:''}
+    <span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button>
+    ${edit&&x.status==='doing'?`<button type="button" class="pri" data-act="cDone" data-id="${esc(rid)}" ${ph.length<mp?'disabled title="Cần đủ ảnh"':''}>Hoàn thành</button>`:''}
+    ${mgr&&x.status==='done'?`<button type="button" class="ghost danger" data-act="cRedo" data-id="${esc(rid)}">Yêu cầu dọn lại</button><button type="button" class="pri" data-act="cOk" data-id="${esc(rid)}">Đạt</button>`:''}
+    ${mgr&&x.status==='ok'?`<button type="button" class="ghost" data-act="cRedo" data-id="${esc(rid)}">Yêu cầu dọn lại</button>`:''}</div>`;
+  form.querySelectorAll('input[type=file]').forEach(inp=>inp.onchange=()=>uploadPhotos(rid,areas[+inp.dataset.area],[...inp.files]));
+  if(!dlg.open)dlg.showModal();
+}
+async function shrink(f){try{const bm=await createImageBitmap(f,{imageOrientation:'from-image'});const k=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);bm.close?.();const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.82));return b||f}catch(e){return f}}
+async function uploadPhotos(rid,area,files){
+  if(!AS||!files.length)return;busy++;const st=$('#cUp');let ok=0;
+  try{for(let i=0;i<files.length;i++){if(st){st.hidden=false;st.textContent='Đang tải ảnh '+(i+1)+'/'+files.length+'…'}
+      try{const b=await shrink(files[i]);const a=await AS.upload(b,{type:b.type||'image/jpeg'});const x=cleanOf(rid);if(!x)break;
+        await put('cleaning',x.id,{...x,photos:[...(x.photos||[]),{area,id:a.id,at:Date.now(),by:me?.id||''}]});
+        x.photos=[...(x.photos||[]),{area,id:a.id}];ok++}catch(e){toast('Không tải được ảnh: '+(e?.message||e?.code||e))}}}
+  finally{busy--;if(ok)toast('Đã tải '+ok+' ảnh ('+area+')');schedule()}}
+const cSet=(rid,patch,msg)=>{const x=cleanOf(rid);if(!x)return;return put('cleaning',x.id,{...x,...patch}).then(()=>msg&&toast(msg))};
+
+/* ---------- routing & render ---------- */
+let route='',rq=0,calKey='';
+let lastRole;
+function render(){
+  if(drag){drag.dirty=1;return}
+  const ro=role(),tabs=ro?ROLES[ro].tabs:[];
+  if(ro!==lastRole){lastRole=ro;route=''}
+  document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!tabs.includes(a.getAttribute('href').slice(1)));
+  $('#who').textContent=whoReady&&U&&me?.id?(me.name||'Bạn')+' · '+(ro?ROLES[ro].label:'chưa có quyền'):'';
+  const h=location.hash.slice(1);let r=tabs.includes(h)?h:(tabs[0]||'cho-quyen');
+  if(!whoReady){$('#view').innerHTML='<p>Đang tải…</p>';route='';return}
+  const view=$('#view');
+  if(ro==='manager')resolveNames([...S.staff.map(x=>x.id),...S.requests.map(x=>x.id)]);
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+r));
+  $('#hotelName').textContent=cfg().hotel;document.title=cfg().hotel;
+  if(r!==route){route=r;view.innerHTML=V[r].shell();V[r].init?.()}
+  const body=$('#body'),oc=body?.querySelector('.cal'),sv=oc?[oc.scrollLeft,oc.scrollTop,calKey]:null;if(body)body.innerHTML=V[r].body();
+  const nc=body?.querySelector('.cal');if(nc){if(sv&&sv[2]===month){nc.scrollLeft=sv[0];nc.scrollTop=sv[1]}else{const t=nc.querySelector('.cal-now');nc.scrollLeft=t?Math.max(0,parseFloat(t.style.left)-150-56*3):0}calKey=month}
+  const rv=$('#rv');if(rv)rv.innerHTML=reviewBox(r==='doanh-thu');
+  const pc=[S.pb.length,S.pe.length];document.querySelectorAll('#tabs a').forEach(a=>{const h=a.getAttribute('href'),n=h==='#hom-nay'?[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room&&((stayOf(k)==='booked'&&dnum(k.checkin)<=dnum(today()))||(stayOf(k)==='in'&&dnum(k.checkout)<=dnum(today())))).length:h==='#doanh-thu'?pc[0]:h==='#chi-phi'?pc[1]:h==='#buong-phong'&&cDate===today()?S.cleaning.filter(x=>role()==='manager'?x.status==='done':x.status==='todo'||x.status==='doing').length:0;let b=a.querySelector('.badge');if(n){if(!b){b=document.createElement('span');b.className='badge';a.appendChild(b)}b.textContent=n}else b?.remove()});
+  if(dlg.open&&ctx?.kind==='room')roomView(ctx.rid);
+  if(dlg.open&&ctx?.kind==='bk')bkView(ctx.id);
+  if(dlg.open&&ctx?.kind==='clean'&&!busy)cleanView(ctx.rid);
+}
+function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
+window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+const mi=$('#month');mi.value=month;
+const setMonth=m=>{if(!/^\d{4}-\d{2}$/.test(m))return;month=m;mi.value=m;try{localStorage.setItem('ks_month',m)}catch(e){}schedule()};
+mi.addEventListener('change',()=>setMonth(mi.value));
+$('#prevM').onclick=()=>setMonth(ymAdd(month,-1));$('#nextM').onclick=()=>setMonth(ymAdd(month,1));
+
+const A={
+  addB:()=>bookingForm(),editB:id=>{const b=S.bookings.find(x=>x.id===id)||S.pb.find(x=>x.id===id);b&&bookingForm(b)},impB:()=>importForm('b'),expB:()=>exportXlsx('b'),
+  addE:()=>expenseForm(),editE:id=>{const e=S.expenses.find(x=>x.id===id)||S.pe.find(x=>x.id===id);e&&expenseForm(e)},impE:()=>importForm('e'),expE:()=>exportXlsx('e'),copyFixed,
+  apB:id=>approve('bookings',[id]),apE:id=>approve('expenses',[id]),rjB:id=>rejectMany('bookings',[id]),rjE:id=>rejectMany('expenses',[id]),
+  apAllB:()=>approve('bookings',S.pb.filter(k=>!dupB(k)&&k.room).map(k=>k.id)),apAllE:()=>approve('expenses',S.pe.filter(e=>!dupE(e)).map(e=>e.id)),
+  rjAllB:()=>rejectMany('bookings',S.pb.map(k=>k.id)),rjAllE:()=>rejectMany('expenses',S.pe.map(e=>e.id)),
+  room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,done:doneForm,bulkM:bulkForm,insp:inspectForm,
+  askAccess:()=>me?.id&&db.collection('requests').doc(me.id).set({date:today()}).then(()=>toast('Đã gửi yêu cầu'),e=>toast('Không gửi được: '+(e?.message||e?.code))),
+  denyReq:id=>del('requests',id),
+  grant:id=>{const cur=S.staff.find(x=>x.id===id);openForm({title:'Vai trò của '+nameOf(id),fields:[{k:'role',label:'Vai trò',type:'select',options:[['reception','Lễ tân'],['housekeeping','Buồng phòng'],['manager','Quản lý (toàn quyền)'],['none','Thu hồi quyền']],value:cur?.role||'reception'}],
+    onSave:async v=>{if(v.role==='none'){await del('staff',id);toast('Đã thu hồi quyền')}else{await put('staff',id,{role:v.role,since:cur?.since||today()});await del('requests',id);toast('Đã cấp vai trò '+ROLES[v.role].label)}}})},
+  insList:()=>openForm({title:'Danh sách kiểm tra phòng',intro:'Mỗi dòng là một mục. Có thể ghi theo nhóm, ví dụ "Máy lạnh: remote".',fields:[{k:'list',label:'Các mục',type:'textarea',rows:10,wide:1,value:(cfg().inspectList||[]).join('\n')}],validate:v=>v.list.trim()?'':'Cần ít nhất một mục.',onSave:v=>saveCfg({inspectList:v.list.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}).then(()=>toast('Đã lưu danh sách kiểm tra'))}),
+  elec:()=>openForm({title:'Giá điện',fields:[{k:'p',label:'Giá mỗi kWh (đồng)',type:'money',value:cfg().elecPrice}],validate:v=>v.p>0?'':'Nhập giá điện.',onSave:v=>saveCfg({elecPrice:v.p}).then(()=>toast('Đã lưu giá điện'))}),
+  bkView,bkIn,bkOut,pay:id=>payForm(id),
+  rcpt:x=>{const[b,p]=x.split('|');receipt(b,p)},
+  payDel:x=>{const[b,pid]=x.split('|'),k=bkFind(b);if(!k)return;const p=(k.payments||[]).find(y=>y.id===pid);openForm({title:'Xóa khoản thu?',intro:'Xóa khoản '+esc(PT[p?.type]||'')+' '+vnd(p?.amount||0)+' ngày '+esc(fmtD(p?.date))+'.',ok:'Xóa',fields:[],onSave:async()=>{const nk={...k,payments:(k.payments||[]).filter(y=>y.id!==pid)};await bkSet(k,withPaid(nk));bkView(b)}})},
+  billNew:id=>billNew(id),
+  billView:x=>{const[b,bi]=x.split('|'),k=bkFind(b),bl=(k?.bills||[]).find(y=>y.id===bi);bl&&showDoc('Hóa đơn tháng',billHtml(k,bl),'hoa-don-'+roomNo(k.room)+'-'+bl.to+'.html')},
+  billPay:x=>{const[b,bi]=x.split('|'),k=bkFind(b),bl=(k?.bills||[]).find(y=>y.id===bi);bl&&payForm(b,{type:'pay',amount:bl.total-billPaid(k,bl),note:'Hóa đơn '+fmtD(bl.from)+' → '+fmtD(bl.to),billId:bl.id})},
+  gAdd:id=>guestForm(id),gEdit:x=>{const[b,g]=x.split('|');guestForm(b,g)},
+  gDrop:x=>{const[b,g]=x.split('|'),k=bkFind(b);k&&bkSet(k,{guestIds:(k.guestIds||[]).filter(y=>y!==g)}).then(()=>bkView(b))},
+  declX:()=>exportDecl(dDate),
+  hkSet:id=>{const r=S.rooms.find(x=>x.id===id);if(!r)return;const k=inHouseOf(id);openForm({title:'Phòng '+r.no+(k?' · '+(k.guest||''):''),intro:'Đang: <b>'+esc(HK[roomHK(r)])+'</b>'+(roomHK(r)==='repair'?' (có sự cố đang sửa, xem ở Bảo trì)':''),ok:'Lưu trạng thái',fields:[{k:'hk',label:'Trạng thái buồng phòng',type:'select',options:Object.entries(HK).filter(([x])=>x!=='repair'),value:r.hk||'inspected'}],onSave:v=>setHK(id,v.hk).then(()=>toast('Phòng '+r.no+': '+HK[v.hk])),...(k?{onDelete:()=>bkView(k.id)}:{})});if(k){const b=form.querySelector('[data-d=del]');if(b){b.textContent='Mở đặt phòng';b.classList.remove('danger')}}},
+  bkNoShow:id=>{const k=bkFind(id);k&&openForm({title:'Khách không đến?',intro:'Đánh dấu khách <b>'+esc(k.guest||'')+'</b> (phòng '+esc(roomNo(k.room))+') không đến. Doanh thu vẫn giữ nguyên, anh/chị sửa tiền phòng nếu OTA không thu phí.',ok:'Đánh dấu không đến',fields:[],onSave:()=>bkSet(k,{stay:'noshow'}).then(()=>toast('Đã đánh dấu không đến'))})},
+  bkCancel:id=>{const k=bkFind(id);k&&openForm({title:'Hủy đặt phòng?',intro:'Hủy đặt phòng của <b>'+esc(k.guest||'khách')+'</b>, phòng '+esc(roomNo(k.room))+'. Đơn hủy không tính vào doanh thu.',ok:'Hủy đặt phòng',fields:[],onSave:()=>bkSet(k,{status:'cancelled'}).then(()=>toast('Đã hủy đặt phòng',()=>bkSet({...k},{status:k.status||'ok'})))})},
+  bkUndo:id=>{const k=bkFind(id);if(!k)return;const st=stayOf(k),back=st==='out'?{stay:'in',outAt:0}:{stay:'booked',inAt:0};bkSet(k,back).then(()=>toast('Đã hoàn tác: '+ST[back.stay]))},
+  calNew:id=>{const[r,d]=id.split('|');bookingForm(null,{room:r,checkin:d,checkout:dstr(dnum(d)+1)})},
+  calInfo:id=>{const k=[...S.bookings,...S.pb].find(x=>x.id===id);k&&toast((k.guest||'Khách')+' · phòng '+roomNo(k.room)+' · '+fmtD(k.checkin)+' → '+fmtD(k.checkout))},
+  cRoom:id=>cleanView(id),cAssign:id=>assignForm(id),
+  cOut:()=>{const rs=outRooms(cDate).filter(r=>!cleanOf(r));if(!rs.length){toast('Không có phòng trả nào chưa giao trong ngày '+fmtD(cDate));return}
+    Promise.all(rs.map(r=>put('cleaning',cid(r),{date:cDate,room:r,type:'checkout',note:'',status:'todo',photos:[],by:me?.id||'',created:Date.now()}))).then(()=>toast('Đã giao dọn '+rs.length+' phòng: '+rs.map(roomNo).join(', ')))},
+  cStart:id=>{setHK(id,'cleaning');return cSet(id,{status:'doing',started:Date.now(),cleaner:me?.id||''},'Bắt đầu dọn. Nhớ chụp ảnh từng khu vực.')},
+  cDelP:pid=>{const x=cleanOf(ctx?.rid);if(!x)return;put('cleaning',x.id,{...x,photos:(x.photos||[]).filter(p=>p.id!==pid)}).then(()=>{AS?.delete(pid).catch(()=>{})})},
+  cDone:id=>{const x=cleanOf(id),mp=+cfg().minPhotos||5;if((x?.photos||[]).length<mp){toast('Cần ít nhất '+mp+' ảnh.');return}dlg.close();setHK(id,'clean');cSet(id,{status:'done',finished:Date.now(),redo:''},'Đã báo dọn xong phòng '+roomNo(id)+'. Chờ quản lý duyệt ảnh.')},
+  cOk:id=>{dlg.close();setHK(id,'inspected');cSet(id,{status:'ok',reviewedBy:me?.id||'',reviewed:Date.now()},'Phòng '+roomNo(id)+' đạt')},
+  cRedo:id=>openForm({title:'Yêu cầu dọn lại phòng '+roomNo(id),fields:[{k:'redo',label:'Cần làm lại gì?',type:'textarea',rows:3,wide:1,ph:'vd: nhà vệ sinh còn tóc, chưa thay khăn'}],validate:v=>v.redo?'':'Ghi lý do để buồng phòng biết.',ok:'Gửi yêu cầu',
+    onSave:v=>{setHK(id,'dirty');return cSet(id,{status:'doing',redo:v.redo,finished:0},'Đã yêu cầu dọn lại phòng '+roomNo(id))}}),
+  cAreas:()=>{const c=cfg();openForm({title:'Ảnh dọn phòng',intro:'Mỗi dòng là một khu vực cần chụp.',fields:[{k:'list',label:'Khu vực',type:'textarea',rows:8,wide:1,value:(c.cleanAreas||[]).join('\n')},{k:'min',label:'Số ảnh tối thiểu mỗi phòng',type:'number',value:c.minPhotos}],
+    validate:v=>!v.list.trim()?'Cần ít nhất một khu vực.':!(v.min>=1)?'Số ảnh tối thiểu phải từ 1.':'',
+    onSave:v=>saveCfg({cleanAreas:v.list.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),minPhotos:Math.round(v.min)}).then(()=>toast('Đã lưu'))})},
+  delLog:id=>{const l=S.mlog.find(x=>x.id===id);l&&removeUndo('mlog',l,'Đã xóa lần ghi nhận')},
+  hotel:()=>openForm({title:'Tên khách sạn',fields:[{k:'hotel',label:'Tên',value:cfg().hotel}],validate:v=>v.hotel?'':'Nhập tên.',onSave:v=>saveCfg({hotel:v.hotel}).then(()=>toast('Đã lưu'))}),
+  editRoom:id=>roomForm(S.rooms.find(x=>x.id===id)),ch:id=>channelForm(id),cat:i=>catForm(i),mitem:id=>mitemForm(id),
+  backup:()=>saveFile('sao-luu-khach-san-'+today()+'.json',JSON.stringify({exported:new Date().toISOString(),config:S.config,rooms:S.rooms,bookings:S.bookings,expenses:S.expenses,pendingBookings:S.pb,pendingExpenses:S.pe,mitems:S.mitems,mlog:S.mlog},null,1))
+};
+let drag=null;
+function calPaint(){document.querySelectorAll('.cal-c.sel').forEach(c=>c.classList.remove('sel'));const h=$('#calHint');if(!drag)return;
+  const[lo,hi]=[drag.a,drag.b].sort(),n=dnum(hi)-dnum(lo)+1;drag.row.querySelectorAll('.cal-c[data-c]').forEach(c=>{const d=c.dataset.c.split('|')[1];if(d>=lo&&d<=hi)c.classList.add('sel')});
+  if(h)h.textContent='Phòng '+roomNo(drag.r)+': nhận '+fmtD(lo)+' → trả '+fmtD(dstr(dnum(hi)+1))+' · '+n+' đêm. Thả chuột để đặt phòng.'}
+$('#view').addEventListener('change',e=>{if(e.target.id==='dlDate'&&e.target.value){dDate=e.target.value;schedule()}});
+$('#view').addEventListener('pointerdown',e=>{const c=e.target.closest('.cal-c[data-c]');if(!c||e.button!==0)return;const[r,d]=c.dataset.c.split('|');
+  drag={r,a:d,b:d,row:c.parentElement,first:c.parentElement.querySelector('.cal-c[data-c]').dataset.c.split('|')[1],cnt:c.parentElement.querySelectorAll('.cal-c[data-c]').length,touch:e.pointerType==='touch'};
+  if(!drag.touch){e.preventDefault();c.closest('.cal')?.classList.add('dragging')}calPaint()});
+window.addEventListener('pointermove',e=>{if(!drag||drag.touch)return;const cells=drag.row.querySelectorAll('.cal-c[data-c]');const r0=cells[0].getBoundingClientRect();
+  const i=Math.max(0,Math.min(drag.cnt-1,Math.floor((e.clientX-r0.left)/r0.width)));const d=dstr(dnum(drag.first)+i);if(d!==drag.b){drag.b=d;calPaint()}
+  const sc=drag.row.closest('.cal'),sr=sc.getBoundingClientRect();if(e.clientX>sr.right-30)sc.scrollLeft+=20;else if(e.clientX<sr.left+180)sc.scrollLeft-=20});
+window.addEventListener('pointerup',()=>{if(!drag)return;const g=drag;drag=null;document.querySelector('.cal.dragging')?.classList.remove('dragging');calPaint();
+  if(g.dirty)schedule();const[lo,hi]=[g.a,g.b].sort();bookingForm(null,{room:g.r,checkin:lo,checkout:dstr(dnum(hi)+1)});setTimeout(()=>{const h=$('#calHint');if(h)h.textContent='Bấm hoặc kéo ngang trên các ô trống để đặt phòng. Bấm thanh màu để xem/sửa.'},0)});
+window.addEventListener('pointercancel',()=>{if(drag){drag=null;document.querySelector('.cal.dragging')?.classList.remove('dragging');calPaint()}});
+$('#view').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;e.preventDefault();A[b.dataset.act]?.(b.dataset.id,b)});
+
+/* ---------- desktop app ---------- */
+function icon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#ff4a1c';g.fillRect(0,0,256,256);g.fillStyle='#111';g.fillRect(40,150,176,22);g.fillRect(40,110,22,90);g.fillRect(194,140,22,60);g.fillStyle='#fff';g.fillRect(70,118,50,30);g.font='800 64px "Be Vietnam Pro",sans-serif';g.textAlign='center';g.fillText('KS',128,90);return c.toDataURL('image/png')}
+(async()=>{const c=await getClaude();if(!c)return;let d=null;try{d=await c.use('desktop')}catch(e){}if(!d)return;
+  if(d.app?.dock){d.app.dock.setIcon(icon()).catch(()=>{});return}
+  const btn=$('#install');
+  const offer=s=>{if(s==='opened'||s==='cancelled')return;const open=s==='installed'&&d.install?.open;
+    if(open||s==='available'){btn.textContent=open?'Mở ứng dụng':'Cài làm ứng dụng';btn.hidden=false;btn.onclick=()=>d.install[open?'open':'request']().then(offer,()=>{})}else btn.hidden=true};
+  try{offer(await d.install?.state())}catch(e){}})();
+
+render();connect();
+}
+</script>
+</body>
+</html>
