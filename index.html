@@ -159,7 +159,7 @@ dialog form{padding:22px}
 .preview{margin:14px 0 0;padding:10px 12px;background:var(--card);border-radius:8px;font-size:15px}
 .err{color:var(--ac-ink)}
 .acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.acts .sp{flex:1}
-.ialert{position:fixed;top:12px;right:12px;z-index:30;max-width:min(420px,calc(100vw - 24px));background:#b42318;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:10px;font-size:14px;animation:iapulse 1.2s ease-in-out 3}.ialert span{opacity:.9;font-size:13px}.ia-b{display:flex;flex-wrap:wrap;gap:8px}.ialert button{min-height:32px}.ialert button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}@keyframes iapulse{50%{transform:scale(1.03)}}
+.ialert{position:fixed;top:12px;right:12px;z-index:30;max-width:min(420px,calc(100vw - 24px));background:#b42318;color:#fff;border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);display:grid;gap:10px;font-size:14px;animation:iapulse 1.2s ease-in-out 3}.ialert span{opacity:.9;font-size:13px}.ia-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.ia-i{border-top:1px solid rgba(255,255,255,.3);padding-top:8px;max-height:none}.ia-i button{margin-top:6px}.ialert{max-height:calc(100vh - 24px);overflow:auto}.ia-b{display:flex;flex-wrap:wrap;gap:8px}.ialert button{min-height:32px}.ialert button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}@keyframes iapulse{50%{transform:scale(1.03)}}
 .tag.new{background:#b42318;color:#fff}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--hd);color:#fff;padding:10px 16px;border-radius:10px;z-index:20;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 30px rgba(0,0,0,.3)}
 .toast[hidden],.fields label[hidden]{display:none}
@@ -1311,7 +1311,7 @@ function evText(e){const i=e.i,p=esc(placeOf(i))+' · '+esc(i.title);
   :e.kind==='apprd'?[i.appr.ok?'💰 Quản lý đã duyệt chi':'💰 Quản lý không duyệt chi',p,esc(i.appr.note||'')]
   :[i.priority==='urgent'?'🚨 BÁO HỎNG KHẨN CẤP':'🔧 Báo hỏng mới',p+' · '+esc(PRI[i.priority]||''),'Báo lúc '+(i.created?new Date(i.created).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' ':'')+(whoTxt(i)?'bởi '+esc(whoTxt(i)):'')]}
 function issueAlerts(){
-  if(!whoReady||!live)return;seenLoad();
+  if(!whoReady||!live)return;seenLoad();placeAlert();
   if(!seen){seen={_since:Date.now()-36e5};seenSave()}
   const L=alertList(),box=$('#ialert');
   document.title=(L.length?'('+L.length+') 🔧 ':'')+cfg().hotel;
@@ -1319,18 +1319,20 @@ function issueAlerts(){
   if(!L.length){box.hidden=true;box.dataset.ids='';return}
   const ids=L.map(e=>e.key).join(',');if(box.dataset.ids===ids&&!box.hidden)return;
   const old=(box.dataset.ids||'').split(','),fresh=L.filter(e=>!old.includes(e.key));box.dataset.ids=ids;
-  const e=L[0],[h,b,s]=evText(e);
-  box.innerHTML=`<div><b>${h}${L.length>1?' (+'+(L.length-1)+' tin khác)':''}</b><br>${b}<br><span>${s}</span></div>
-  <div class="ia-b"><button class="sm" data-ia="view" data-id="${esc(e.i.id)}" data-k="${esc(e.key)}">Xem</button><button class="sm ghost" data-ia="ok" data-k="${esc(e.key)}">Đã biết</button>${L.length>1?'<button class="sm ghost" data-ia="all">Đã biết hết</button>':''}${DESK?.notification?'<button class="sm ghost" data-ia="desk" id="iaDesk" hidden>Bật thông báo máy tính</button>':''}</div>`;
+  const shown=L.slice(0,5);box.dataset.keys=L.map(e=>e.key).join(',');
+  box.innerHTML=`<div class="ia-h"><b>${L.length>1?'🔔 '+L.length+' tin mới':evText(L[0])[0]}</b><button class="sm ghost" data-ia="all" title="Tắt thông báo">✕</button></div>${shown.map(e=>{const[h,b,s]=evText(e);return`<div class="ia-i">${L.length>1?'<b>'+h+'</b><br>':''}${b}<br><span>${s}</span><br><button class="sm" data-ia="view" data-id="${esc(e.i.id)}" data-k="${esc(e.key)}">Xem</button></div>`}).join('')}${L.length>shown.length?'<div class="ia-i"><span>… và '+(L.length-shown.length)+' tin khác trong tab Bảo trì</span></div>':''}
+  <div class="ia-b"><button class="sm ghost" data-ia="all">Đã biết${L.length>1?' hết':''}, tắt thông báo</button>${DESK?.notification?'<button class="sm ghost" data-ia="desk" id="iaDesk" hidden>Bật thông báo máy tính</button>':''}</div>`;
   box.hidden=false;
   if(fresh.length){beep(fresh.some(x=>x.kind==='new'&&x.i.priority==='urgent'));if(DESK?.notification)DESK.permissions.state('notifications').then(st=>{if(st==='granted')fresh.slice(0,3).forEach(x=>{const[h2,b2]=evText(x);DESK.notification.show({body:(h2+': '+b2).replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').slice(0,300)}).catch(()=>{})});else if(st==='prompt'){const bt=$('#iaDesk');if(bt)bt.hidden=false}}).catch(()=>{})}
 }
 let actx=null;function beep(urgent){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime;[0,.25,urgent?.5:null,urgent?.75:null].filter(x=>x!=null).forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=d%.5?660:880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g).connect(actx.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}}
 document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume?.()}catch(e){}},{once:true});
-$('#ialert').addEventListener('click',e=>{const b=e.target.closest('[data-ia]');if(!b)return;const a=b.dataset.ia;
+const box0=()=>$('#ialert');
+const placeAlert=()=>{const bx=box0(),t=dlg.open?dlg:document.body;if(bx.parentNode!==t)t.appendChild(bx)};
+new MutationObserver(placeAlert).observe(dlg,{attributes:true,attributeFilter:['open']});
+$('#ialert').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-ia]');if(!b)return;const a=b.dataset.ia;
   if(a==='view'){seen[b.dataset.k]=1;seenSave();issueView(b.dataset.id)}
-  if(a==='ok'){seen[b.dataset.k]=1;seenSave()}
-  if(a==='all'){alertList().forEach(x=>seen[x.key]=1);seenSave()}
+  if(a==='all'){(box0().dataset.keys||'').split(',').filter(Boolean).forEach(k=>seen[k]=1);alertList().forEach(x=>seen[x.key]=1);seenSave();box0().hidden=true}
   if(a==='desk'){DESK.permissions.request(['notifications']).then(r=>toast(r.notifications==='granted'?'Đã bật thông báo trên máy tính':'Chưa bật được thông báo')).catch(()=>{})}
   issueAlerts()});
 /* Ai được sửa: quản lý và bảo trì; khi chưa có thợ riêng thì ai cũng được */
