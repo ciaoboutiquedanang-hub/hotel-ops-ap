@@ -1287,8 +1287,12 @@ const cSet=(rid,patch,msg)=>{const x=cleanOf(rid);if(!x)return;return put('clean
 
 /* ---------- báo hiệu tức thì giữa các bộ phận ---------- */
 let DESK=null,seenK=null,seen=null;const myEv={};
-const seenLoad=()=>{const k='ks_seen_'+(me?.id||'x')+'_'+role();if(seenK===k)return;seenK=k;try{seen=JSON.parse(localStorage.getItem(k)||'null')}catch(e){seen=null}};
-const seenSave=()=>{try{localStorage.setItem(seenK,JSON.stringify(seen))}catch(e){}};
+let unSeen=null;
+const seenLoad=()=>{const k='ks_seen_'+(me?.id||'x')+'_'+role();if(seenK===k)return;seenK=k;try{seen=JSON.parse(localStorage.getItem(k)||'null')}catch(e){seen=null}
+  /* lưu cả trên dữ liệu chung để tắt rồi thì mở lại trang hay đổi máy vẫn tắt */
+  unSeen?.();unSeen=null;if(db&&me?.id){try{const kk=k;unSeen=db.doc('seen/'+k.slice(8)).onSnapshot(d=>{if(seenK!==kk||!d.exists)return;const x=d.data()||{};let ch=false;if(!seen){seen={_since:x._since||Date.now()-36e5};ch=true}if(x._since&&(!seen._since||x._since<seen._since)&&!Object.keys(seen).some(q=>q!=='_since')){seen._since=x._since;ch=true}for(const q in x.k||{})if(!seen[q]){seen[q]=1;ch=true}if(ch){try{localStorage.setItem(kk,JSON.stringify(seen))}catch(e){}schedule()}},()=>{})}catch(e){}}};
+const seenSave=()=>{try{localStorage.setItem(seenK,JSON.stringify(seen))}catch(e){}
+  if(db&&me?.id&&seen){const live2=new Set(S.issues.flatMap(issEvents).map(e=>e.key)),k={};for(const q in seen)if(q!=='_since'&&live2.has(q))k[q]=1;db.collection('seen').doc(seenK.slice(8)).set({_since:seen._since||0,k,at:Date.now()}).catch(()=>{})}};
 const isFront=()=>['reception','manager'].includes(role());
 /* Mọi sự kiện của một việc sửa: ai cần biết, nói gì */
 function issEvents(i){const E=[],ro=role(),mine=i.by&&i.by===me?.id;
