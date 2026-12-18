@@ -175,7 +175,7 @@ dialog form{padding:22px}
 <body>
 <header class="top">
   <div class="wrap bar">
-    <div class="brand"><b id="hotelName">Vận hành khách sạn</b><span id="sync" class="sync">Đang tải dữ liệu…</span><span id="who" class="sync"></span></div>
+    <div class="brand"><b id="hotelName">Vận hành khách sạn</b><span id="sync" class="sync">Đang tải dữ liệu…</span><span id="who" class="sync"></span><span id="asWrap" class="sync" hidden>Xem thử như: <select id="asRole" style="width:auto;min-height:0;padding:2px 6px;font-size:13px;color:#111;background:#fff"><option value="">Quản lý (chủ app)</option><option value="reception">Lễ tân</option><option value="housekeeping">Buồng phòng</option><option value="maintenance">Bảo trì (kỹ thuật)</option></select></span></div>
     <div class="month">
       <button id="prevM" aria-label="Tháng trước">‹</button>
       <input type="month" id="month" aria-label="Chọn tháng">
@@ -216,7 +216,8 @@ const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[
 const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests'];
 const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','lich-phong','doanh-thu','buong-phong','bao-tri']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri']},maintenance:{label:'Bảo trì (kỹ thuật)',tabs:['bao-tri','lich-phong']}};
 let U=null,me=null,whoReady=false;const names={};
-const role=()=>{if(!whoReady)return null;if(!U||me?.isOwner)return'manager';const st=S.staff.find(x=>x.id===me?.id);return ROLES[st?.role]?st.role:null};
+let asRole='';try{asRole=localStorage.getItem('ks_as')||''}catch(e){}
+const role=()=>{if(!whoReady)return null;if(!U||me?.isOwner)return ROLES[asRole]?asRole:'manager';const st=S.staff.find(x=>x.id===me?.id);return ROLES[st?.role]?st.role:null};
 const isMgr=()=>role()==='manager';
 async function resolveNames(ids){if(!U)return;ids=ids.filter(i=>i&&!(i in names));if(!ids.length)return;try{const ps=await U.profiles(ids);let ch=false;for(const i of ids){names[i]=ps[i]?.name||'';ch=true}if(ch)schedule()}catch(e){}}
 const nameOf=id=>names[id]||(id===me?.id?(me?.name||'Bạn'):'Người dùng');
@@ -1284,7 +1285,8 @@ function render(){
   const ro=role(),tabs=ro?ROLES[ro].tabs:[];
   if(ro!==lastRole){lastRole=ro;route=''}
   document.querySelectorAll('#tabs a').forEach(a=>a.hidden=!tabs.includes(a.getAttribute('href').slice(1)));
-  $('#who').textContent=whoReady&&U&&me?.id?(me.name||'Bạn')+' · '+(ro?ROLES[ro].label:'chưa có quyền'):'';
+  $('#who').textContent=whoReady&&U&&me?.id?(me.name||'Bạn')+' · '+(ro?ROLES[ro].label:'chưa có quyền')+(asRole&&ROLES[asRole]?' (xem thử)':''):'';
+  {const w=$('#asWrap');w.hidden=!(whoReady&&(!U||me?.isOwner));const sel=$('#asRole');if(sel.value!==asRole)sel.value=asRole}
   const h=location.hash.slice(1);let r=tabs.includes(h)?h:(tabs[0]||'cho-quyen');
   if(!whoReady){$('#view').innerHTML='<p>Đang tải…</p>';route='';return}
   const view=$('#view');
@@ -1303,6 +1305,7 @@ function render(){
 }
 function schedule(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;render()})}
 window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+$('#asRole').addEventListener('change',e=>{asRole=e.target.value;try{localStorage.setItem('ks_as',asRole)}catch(x){}location.hash='';schedule();toast(asRole?'Đang xem thử như '+ROLES[asRole].label+'. Chọn lại "Quản lý" để quay về.':'Đã quay về chế độ Quản lý')});
 const mi=$('#month');mi.value=month;
 const setMonth=m=>{if(!/^\d{4}-\d{2}$/.test(m))return;month=m;mi.value=m;try{localStorage.setItem('ks_month',m)}catch(e){}schedule()};
 mi.addEventListener('change',()=>setMonth(mi.value));
