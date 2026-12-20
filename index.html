@@ -455,9 +455,6 @@ V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="issNew
     ${conf.length?`<div class="banner"><b class="err">Phòng đang khóa để sửa nhưng có khách đặt. Lễ tân cần đổi phòng:</b><br>${confHtml(conf)}</div>`:''}
     <h2>Việc sửa chữa (${iss.length})</h2><p class="note" style="margin-top:-6px">Xếp theo mức độ và hạn xử lý. Trước khi vào phòng, liên hệ lễ tân xác nhận phòng có khách hay trống. Bấm tên vấn đề để xem ảnh và chi tiết.</p>
     ${iss.length?`<div class="scroll" style="margin-bottom:36px"><table class="stack iss"><thead><tr><th>Phòng</th><th>Vấn đề</th><th>Mức độ / hạn</th><th>Trước khi vào</th><th>Tiến độ</th><th></th></tr></thead><tbody>${iss.map(issRow).join('')}</tbody></table></div>`:'<p class="note" style="margin-bottom:36px">Không có vấn đề nào đang mở. Bấm "+ Báo hỏng" khi phát hiện hư hỏng.</p>'}
-    <h2>Kiểm tra phòng định kỳ</h2><p class="note" style="margin-top:-6px"><b class="${insNo.length?'alert':''}">${insNo.length} phòng chưa kiểm tra</b> · ${insOk.length} phòng đã kiểm tra trong lịch. Hỏi lễ tân phòng nào đang trống để kiểm trước. Đổi lịch riêng cho từng phòng trong Cài đặt.</p>
-    ${insNo.length?`<h3>Chưa kiểm tra hoặc quá hạn (${insNo.length})</h3><div class="rooms">${insNo.map(insTile).join('')}</div>`:''}
-    ${insOk.length?`<h3>Đã kiểm tra (${insOk.length})</h3><div class="rooms">${insOk.map(insTile).join('')}</div>`:''}
     <h2>Tình trạng ${rs.length} phòng</h2><p class="note" style="margin-top:-6px">${cnt.ok} tốt · ${cnt.repair} cần sửa · ${cnt.fixing} đang sửa</p>
     <div class="rooms">${rs.map(r=>{const s=roomState(r.id),oi=openIssues(r.id);const od=ri.filter(it=>due(lm[r.id+'|'+it.id],it.interval).cls==='over').length;
       return`<button class="room ${s}" data-act="room" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}${roomLocked(r.id)?' · 🔒 khóa':''}</small><em>${s==='ok'?'Tốt':oi.length+' vấn đề'+(s==='fixing'?' · đang sửa':'')}${od?` · ${od} việc bảo trì quá hạn`:''}</em>${oi.slice(0,2).map(i=>`<small>• ${esc(i.title)}</small>`).join('')}${oi.length>2?`<small>+${oi.length-2} vấn đề khác</small>`:''}<small>${r.noSell?'Chủ ở':''}</small></button>`}).join('')}</div>
@@ -476,7 +473,10 @@ V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="issNew
         <h4 style="margin:10px 0 4px">Phòng hay hỏng nhất</h4>${Object.entries(st.byR).sort((a,b)=>b[1].n-a[1].n).slice(0,6).map(([k,v])=>hb(k,v.n,rmax,v.n+' lần'+(v.c?' · '+short(v.c):''),'k')).join('')||'<p class="note">Chưa có</p>'}
         <h4 style="margin:10px 0 4px">Loại hỏng hay gặp</h4>${Object.entries(st.byC).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>hb(k,v,cmax,v+' lần')).join('')||'<p class="note">Chưa có</p>'}</div>
       <div class="box"><h3>Hỏng lặp lại (cần xử lý tận gốc)</h3><ul class="list">${st.rep.map(L=>`<li><span><b>${esc(placeOf(L[0]))} · ${esc(L[0].cat||guessCat(L[0].title))}</b>: ${L.length} lần trong 90 ngày<br><span class="note">${L.map(i=>esc(fmtD(i.reported))+' '+esc(i.title)).join('; ')}</span></span></li>`).join('')||'<li class="note">Chưa có phòng nào hỏng cùng một loại từ 2 lần trở lên. Nếu có, nên thay mới thay vì sửa tiếp.</li>'}</ul></div>
-    </div>`}};
+    </div>
+    <h2>Kiểm tra phòng định kỳ</h2><p class="note" style="margin-top:-6px"><b class="${insNo.length?'alert':''}">${insNo.length} phòng chưa kiểm tra</b> · ${insOk.length} phòng đã kiểm tra trong lịch. Hỏi lễ tân phòng nào đang trống để kiểm trước. Đổi lịch riêng cho từng phòng trong Cài đặt.</p>
+    ${insNo.length?`<h3>Chưa kiểm tra hoặc quá hạn (${insNo.length})</h3><div class="rooms">${insNo.map(insTile).join('')}</div>`:''}
+    ${insOk.length?`<h3>Đã kiểm tra (${insOk.length})</h3><div class="rooms">${insOk.map(insTile).join('')}</div>`:''}`}};
 
 const CT={checkout:'Khách trả phòng',stay:'Khách ở tiếp (dọn nhẹ)',deep:'Tổng vệ sinh',repair:'Dọn sau sửa chữa'},CS={todo:'Cần dọn',doing:'Đang dọn',done:'Chờ duyệt ảnh',ok:'Đã duyệt'};
 const canAssign=()=>role()==='manager'||role()==='reception';
