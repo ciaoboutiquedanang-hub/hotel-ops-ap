@@ -437,7 +437,7 @@ V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="issNew
     const rs=roomsSorted(),ri=items('room').filter(i=>i.id!==INS),hi=items('hotel'),lm=lastMap(),all=maintSummary(),td=dnum(today());
     const cnt={ok:0,repair:0,fixing:0};rs.forEach(r=>cnt[roomState(r.id)]++);
     const iss=S.issues.filter(i=>i.status!=='done').sort(issSort),late=iss.filter(i=>slaLeft(i)<0),urg=iss.filter(i=>i.priority==='urgent'),locked=rs.filter(r=>roomLocked(r.id)),conf=allConf();
-    const freeNow=new Set(rs.filter(r=>!r.noSell&&roomOcc(r.id).free).map(r=>r.id));
+    const freeNow=new Set();
     const up=all.filter(x=>x.d.cls!=='ok').sort((a,b)=>a.d.left-b.d.left).slice(0,14);
     const logs=[...S.mlog].sort((a,b)=>String(b.date).localeCompare(a.date)).slice(0,20);
     const fixedR=S.issues.filter(i=>i.status==='done').sort((a,b)=>String(b.fixed).localeCompare(a.fixed)).slice(0,10);
@@ -449,18 +449,18 @@ V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="issNew
       <td><a href="#" data-act="issView" data-id="${esc(i.id)}"><b>${esc(i.title)}</b></a>${seen&&!seen[i.id]&&(i.created||0)>(seen._since||0)?' <span class="tag new">Mới</span>':''}${i.complaint?' <span class="tag red">Khách phàn nàn</span>':''}<br><span class="note">${esc([i.cat,i.where,(i.photos||[]).length?'📷 '+i.photos.length+' ảnh':'','báo '+fmtD(i.reported)+(whoTxt(i)?' bởi '+whoTxt(i):'')].filter(Boolean).join(' · '))}</span></td>
       <td>${priTag(i.priority)}<br>${slaTxt(i)}</td>
       <td style="min-width:14em">${isRoomId(i.room)?occHtml(i.room):'<span class="note">Khu vực chung</span>'}</td>
-      <td>${i.ask?.st==='ask'?'<span class="tag red">Chờ lễ tân hỏi khách</span><br>':i.ask?.st==='yes'?'<span class="tag ok">Khách cho vào: '+esc(i.ask.reply||'')+'</span><br>':''}${i.apprReq&&!i.appr?'<span class="tag red">Chờ duyệt chi '+short(i.apprReq.cost)+'</span><br>':''}${i.status==='fixing'?'<span class="tag ac">Đang sửa</span>':i.status==='wait'?'<span class="tag">'+esc(i.waitWhy||'Đang chờ')+'</span>':'<span class="tag">Mới báo</span>'}${i.assignee?'<br><span class="note">'+esc(i.assignee)+'</span>':''}${i.due?'<br><span class="note">hẹn '+esc(fmtD(i.due))+'</span> '+dueTxt(i):''}</td>
+      <td>${i.ask?.st==='ask'?'<span class="tag red">Chờ lễ tân xác nhận</span><br>':i.ask?.st==='yes'?'<span class="tag ok">Vào được: '+esc(i.ask.reply||'')+'</span><br>':''}${i.apprReq&&!i.appr?'<span class="tag red">Chờ duyệt chi '+short(i.apprReq.cost)+'</span><br>':''}${i.status==='fixing'?'<span class="tag ac">Đang sửa</span>':i.status==='wait'?'<span class="tag">'+esc(i.waitWhy||'Đang chờ')+'</span>':'<span class="tag">Mới báo</span>'}${i.assignee?'<br><span class="note">'+esc(i.assignee)+'</span>':''}${i.due?'<br><span class="note">hẹn '+esc(fmtD(i.due))+'</span> '+dueTxt(i):''}</td>
       <td style="white-space:nowrap">${canFix()?`${i.status!=='fixing'?`<button class="sm ghost" data-act="issStart" data-id="${esc(i.id)}">${i.status==='wait'?'Tiếp tục':'Nhận việc'}</button> `:''}<button class="sm pri" data-act="issDone" data-id="${esc(i.id)}">Sửa xong</button>`:`<button class="sm ghost" data-act="issView" data-id="${esc(i.id)}">Xem</button>`}</td></tr>`;
-    return`<p class="note">${iss.length?`<b class="${urg.length||late.length?'alert':''}">${iss.length} việc sửa đang mở</b>${urg.length?' · <b class="err">'+urg.length+' khẩn cấp</b>':''}${late.length?' · <b class="err">'+late.length+' quá hạn</b>':''}`:'Không có việc sửa nào đang mở'} · ${locked.length} phòng đang khóa${locked.length?' ('+locked.map(r=>esc(r.no)).join(', ')+')':''} · ${freeNow.size} phòng đang trống</p>
+    return`<p class="note">${iss.length?`<b class="${urg.length||late.length?'alert':''}">${iss.length} việc sửa đang mở</b>${urg.length?' · <b class="err">'+urg.length+' khẩn cấp</b>':''}${late.length?' · <b class="err">'+late.length+' quá hạn</b>':''}`:'Không có việc sửa nào đang mở'} · ${locked.length} phòng đang khóa${locked.length?' ('+locked.map(r=>esc(r.no)).join(', ')+')':''}</p>
     ${conf.length?`<div class="banner"><b class="err">Phòng đang khóa để sửa nhưng có khách đặt. Lễ tân cần đổi phòng:</b><br>${confHtml(conf)}</div>`:''}
-    <h2>Việc sửa chữa (${iss.length})</h2><p class="note" style="margin-top:-6px">Xếp theo mức độ và hạn xử lý. Cột "Phòng lúc này" cho biết có khách không, khi nào vào sửa được. Bấm tên vấn đề để xem ảnh và chi tiết.</p>
-    ${iss.length?`<div class="scroll" style="margin-bottom:36px"><table class="stack iss"><thead><tr><th>Phòng</th><th>Vấn đề</th><th>Mức độ / hạn</th><th>Phòng lúc này</th><th>Tiến độ</th><th></th></tr></thead><tbody>${iss.map(issRow).join('')}</tbody></table></div>`:'<p class="note" style="margin-bottom:36px">Không có vấn đề nào đang mở. Bấm "+ Báo hỏng" khi phát hiện hư hỏng.</p>'}
-    <h2>Kiểm tra phòng định kỳ</h2><p class="note" style="margin-top:-6px"><b class="${insNo.length?'alert':''}">${insNo.length} phòng chưa kiểm tra</b> · ${insOk.length} phòng đã kiểm tra trong lịch. Ưu tiên phòng đang trống. Đổi lịch riêng cho từng phòng trong Cài đặt.</p>
+    <h2>Việc sửa chữa (${iss.length})</h2><p class="note" style="margin-top:-6px">Xếp theo mức độ và hạn xử lý. Trước khi vào phòng, liên hệ lễ tân xác nhận phòng có khách hay trống. Bấm tên vấn đề để xem ảnh và chi tiết.</p>
+    ${iss.length?`<div class="scroll" style="margin-bottom:36px"><table class="stack iss"><thead><tr><th>Phòng</th><th>Vấn đề</th><th>Mức độ / hạn</th><th>Trước khi vào</th><th>Tiến độ</th><th></th></tr></thead><tbody>${iss.map(issRow).join('')}</tbody></table></div>`:'<p class="note" style="margin-bottom:36px">Không có vấn đề nào đang mở. Bấm "+ Báo hỏng" khi phát hiện hư hỏng.</p>'}
+    <h2>Kiểm tra phòng định kỳ</h2><p class="note" style="margin-top:-6px"><b class="${insNo.length?'alert':''}">${insNo.length} phòng chưa kiểm tra</b> · ${insOk.length} phòng đã kiểm tra trong lịch. Hỏi lễ tân phòng nào đang trống để kiểm trước. Đổi lịch riêng cho từng phòng trong Cài đặt.</p>
     ${insNo.length?`<h3>Chưa kiểm tra hoặc quá hạn (${insNo.length})</h3><div class="rooms">${insNo.map(insTile).join('')}</div>`:''}
     ${insOk.length?`<h3>Đã kiểm tra (${insOk.length})</h3><div class="rooms">${insOk.map(insTile).join('')}</div>`:''}
     <h2>Tình trạng ${rs.length} phòng</h2><p class="note" style="margin-top:-6px">${cnt.ok} tốt · ${cnt.repair} cần sửa · ${cnt.fixing} đang sửa</p>
     <div class="rooms">${rs.map(r=>{const s=roomState(r.id),oi=openIssues(r.id);const od=ri.filter(it=>due(lm[r.id+'|'+it.id],it.interval).cls==='over').length;
-      return`<button class="room ${s}" data-act="room" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}${roomLocked(r.id)?' · 🔒 khóa':''}</small><em>${s==='ok'?'Tốt':oi.length+' vấn đề'+(s==='fixing'?' · đang sửa':'')}${od?` · ${od} việc bảo trì quá hạn`:''}</em>${oi.slice(0,2).map(i=>`<small>• ${esc(i.title)}</small>`).join('')}${oi.length>2?`<small>+${oi.length-2} vấn đề khác</small>`:''}<small>${r.noSell?'Chủ ở':inHouseOf(r.id)?'👤 Có khách':freeNow.has(r.id)?'Trống':''}</small></button>`}).join('')}</div>
+      return`<button class="room ${s}" data-act="room" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><small>${esc(r.type||'')}${roomLocked(r.id)?' · 🔒 khóa':''}</small><em>${s==='ok'?'Tốt':oi.length+' vấn đề'+(s==='fixing'?' · đang sửa':'')}${od?` · ${od} việc bảo trì quá hạn`:''}</em>${oi.slice(0,2).map(i=>`<small>• ${esc(i.title)}</small>`).join('')}${oi.length>2?`<small>+${oi.length-2} vấn đề khác</small>`:''}<small>${r.noSell?'Chủ ở':''}</small></button>`}).join('')}</div>
     <h2>Lịch bảo trì định kỳ</h2>
     ${ri.length?`<div class="scroll"><table class="mg"><thead><tr><th>Phòng</th>${ri.map(it=>`<th>${esc(it.name)}<br><span class="note">${esc(it.interval)} ngày</span></th>`).join('')}</tr></thead><tbody>
       ${rs.map(r=>`<tr><td><b>${esc(r.no)}</b>${freeNow.has(r.id)?'<br><span class="note okt">trống</span>':''}</td>${ri.map(it=>{const l=lm[r.id+'|'+it.id],d=due(l,it.interval);return`<td><button class="cell ${d.cls}" data-act="done" data-id="${esc(r.id+'|'+it.id)}" title="${esc(it.name+' – lần gần nhất: '+fmtD(l))}">${esc(d.txt)}</button></td>`}).join('')}</tr>`).join('')}
@@ -715,7 +715,8 @@ function roomOcc(rid){
   if(arr)return{lvl:2,free:0,s,e,txt:'Khách '+(arr.k.guest||'')+' đến hôm nay. Phải sửa xong trước giờ nhận phòng (14h), không kịp thì báo lễ tân đổi phòng',win:win&&'Sau đó phòng '+win};
   return{lvl:e!=null&&e-s<=1?1:0,free:1,s,e,txt:'Phòng '+win+'. Vào sửa ngay được',win:''};
 }
-const occHtml=rid=>{const o=roomOcc(rid);return`<span class="occ o${o.lvl}">${esc(o.txt)}</span>${o.win?`<br><span class="note">${esc(o.win)}</span>`:''}`};
+/* Dữ liệu đặt phòng chưa đồng bộ đủ với ezCloud nên bảo trì không dựa vào lịch khách: luôn nhờ lễ tân xác nhận */
+const occHtml=rid=>S.rooms.find(r=>r.id===rid)?.noSell?'<span class="occ o1">Phòng chủ ở. Hẹn giờ với chủ trước khi vào</span>':'<span class="occ o1">Liên hệ lễ tân để xác nhận tình trạng phòng (có khách hay trống) trước khi vào sửa</span>';
 /* Khóa phòng (không bán) trong lúc sửa */
 const oooA=i=>dnum(i.oooFrom||i.reported||today()),oooB=i=>dnum(i.oooTo||i.oooFrom||i.reported||today());
 const oooOn=(i,d)=>!!i.ooo&&i.status!=='done'&&d>=oooA(i)&&d<=oooB(i);
@@ -742,7 +743,7 @@ function issueNewForm(rid){
     {k:'oooTo',label:'Khóa đến hết ngày',type:'date',value:dstr(dnum(today())+1)},
     ...photoField('photo','Ảnh chỗ hỏng (nên chụp để thợ biết mang gì)'),
     {k:'note',label:'Ghi chú thêm',value:'',wide:1}],
-    onChange:e=>{if(e.target.name==='titles'&&form.elements.cat.value==='Khác')form.elements.cat.value=guessCat(e.target.value);if(e.target.name==='photo')files=[...e.target.files];if(e.target.name==='priority'&&e.target.value==='urgent'&&form.elements.ooo&&isRoomId(form.elements.room.value)&&roomOcc(form.elements.room.value).free)form.elements.ooo.checked=true},
+    onChange:e=>{if(e.target.name==='titles'&&form.elements.cat.value==='Khác')form.elements.cat.value=guessCat(e.target.value);if(e.target.name==='photo')files=[...e.target.files];if(e.target.name==='priority'&&e.target.value==='urgent'&&form.elements.ooo&&isRoomId(form.elements.room.value))form.elements.ooo.checked=true},
     preview:v=>{const n=v.titles.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).length,isR=isRoomId(v.room);let h='<b>'+esc(PRI[v.priority])+':</b> '+esc(PRIH[v.priority]);
       if(isR)h+='<br><b>Phòng '+esc(roomNo(v.room))+':</b> '+occHtml(v.room);
       const dup=openIssues(v.room);if(dup.length)h='<b class="err">Phòng này đã có '+dup.length+' việc đang mở, xem có trùng không:</b> '+dup.map(x=>esc(x.title)+(whoTxt(x)?' ('+esc(whoTxt(x))+')':'')).join('; ')+'<br>'+h;
@@ -763,14 +764,14 @@ function issueView(id){
   const c=i.ooo&&!done?lockConf(i.room,oooA(i),oooB(i)):[];
   form.innerHTML=`<h2>${esc(placeOf(i))} · ${esc(i.title)}</h2>
   <p>${priTag(i.priority)} <span class="tag ${done?'ok':i.status==='open'?'':'ac'}">${esc(IST[i.status]||'')}</span> ${i.cat?'<span class="tag">'+esc(i.cat)+'</span>':''} ${i.complaint?'<span class="tag red">Khách phàn nàn</span>':''} ${i.ooo&&!done?'<span class="tag lock">Khóa phòng '+esc(fmtD(i.oooFrom))+' → '+esc(fmtD(i.oooTo))+'</span>':''} ${done?'':slaTxt(i)}</p>
-  ${!done&&isR?`<div class="banner"><b>Tình trạng phòng:</b> ${occHtml(i.room)}</div>`:''}
+  ${!done&&isR?`<div class="banner">${occHtml(i.room)}</div>`:''}
   ${c.length?`<div class="banner"><b class="err">Trùng khách trong lúc khóa phòng. Lễ tân cần đổi phòng hoặc dời lịch sửa:</b><br>${confHtml(c.map(k=>({i,k})))}</div>`:''}
-  ${i.ask&&!done?`<div class="banner">🚪 <b>Xin vào phòng có khách:</b> ${esc(i.ask.when||'')}${i.ask.note?' · '+esc(i.ask.note):''}<br>${i.ask.st==='ask'?'<b>Đang chờ lễ tân hỏi khách.</b>':i.ask.st==='yes'?'<b class="okt">Khách đồng ý:</b> '+esc(i.ask.reply||''):'<b class="err">Khách chưa đồng ý:</b> '+esc(i.ask.reply||'')}${i.ask.ansBy?' · '+esc(nameOf(i.ask.ansBy)):''}${i.ask.st==='ask'&&isFront()?`<br><button type="button" class="sm pri" data-act="askYes" data-id="${esc(id)}">Khách đồng ý</button> <button type="button" class="sm ghost" data-act="askNo" data-id="${esc(id)}">Khách chưa đồng ý</button>`:''}</div>`:''}
+  ${i.ask&&!done?`<div class="banner">🚪 <b>Xin vào phòng sửa:</b> ${esc(i.ask.when||'')}${i.ask.note?' · '+esc(i.ask.note):''}<br>${i.ask.st==='ask'?'<b>Đang chờ lễ tân xác nhận.</b>':i.ask.st==='yes'?'<b class="okt">Vào được:</b> '+esc(i.ask.reply||''):'<b class="err">Chưa vào được:</b> '+esc(i.ask.reply||'')}${i.ask.ansBy?' · '+esc(nameOf(i.ask.ansBy)):''}${i.ask.st==='ask'&&isFront()?`<br><button type="button" class="sm pri" data-act="askYes" data-id="${esc(id)}" >Cho vào được</button> <button type="button" class="sm ghost" data-act="askNo" data-id="${esc(id)}">Chưa vào được</button>`:''}</div>`:''}
   ${i.apprReq&&!done?`<div class="banner">💰 <b>Xin duyệt chi:</b> ${vnd(i.apprReq.cost||0)}${i.apprReq.note?' · '+esc(i.apprReq.note):''}<br>${!i.appr?'<b>Đang chờ quản lý duyệt.</b>':i.appr.ok?'<b class="okt">Đã duyệt</b>':'<b class="err">Không duyệt</b>'}${i.appr?.note?' · '+esc(i.appr.note):''}${!i.appr&&isMgr()?`<br><button type="button" class="sm pri" data-act="apprYes" data-id="${esc(id)}">Duyệt chi</button> <button type="button" class="sm ghost" data-act="apprNo" data-id="${esc(id)}">Không duyệt</button>`:''}</div>`:''}
   <table><tbody>${tl.map(([a,b])=>`<tr><td class="note" style="width:9em">${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}${i.where?`<tr><td class="note">Vị trí</td><td>${esc(i.where)}</td></tr>`:''}${i.note?`<tr><td class="note">Ghi chú</td><td>${esc(i.note)}</td></tr>`:''}${i.parts?`<tr><td class="note">Vật tư</td><td>${esc(i.parts)}</td></tr>`:''}${i.cost?`<tr><td class="note">Chi phí</td><td>${vnd(i.cost)}</td></tr>`:''}</tbody></table>
   <h3 style="margin-top:16px">Ảnh lúc hỏng</h3>${thumbs(bef)}${done||aft.length?`<h3>Ảnh sau khi sửa</h3>${thumbs(aft)}`:''}
   <div class="acts"><button type="button" class="ghost" data-act="issEdit" data-id="${esc(id)}">Sửa thông tin</button>${isR?`<button type="button" class="ghost" data-act="room" data-id="${esc(i.room)}">Xem phòng</button>`:''}<span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button>
-  ${done?'':`${canFix()&&isR&&inHouseOf(i.room)&&i.ask?.st!=='ask'?`<button type="button" class="ghost" data-act="askIn" data-id="${esc(id)}">Nhờ lễ tân hỏi khách</button>`:''}`}${done||!canFix()?'':`${i.status!=='wait'?`<button type="button" class="ghost" data-act="issWait" data-id="${esc(id)}">Chờ vật tư / thợ</button>`:''}${i.status!=='fixing'?`<button type="button" class="ghost" data-act="issStart" data-id="${esc(id)}">${i.status==='wait'?'Tiếp tục sửa':'Nhận việc, bắt đầu sửa'}</button>`:''}<button type="button" class="pri" data-act="issDone" data-id="${esc(id)}">Sửa xong</button>`}</div>`;
+  ${done?'':`${canFix()&&isR&&!S.rooms.find(r=>r.id===i.room)?.noSell&&i.ask?.st!=='ask'?`<button type="button" class="ghost" data-act="askIn" data-id="${esc(id)}">Nhờ lễ tân xác nhận phòng</button>`:''}`}${done||!canFix()?'':`${i.status!=='wait'?`<button type="button" class="ghost" data-act="issWait" data-id="${esc(id)}">Chờ vật tư / thợ</button>`:''}${i.status!=='fixing'?`<button type="button" class="ghost" data-act="issStart" data-id="${esc(id)}">${i.status==='wait'?'Tiếp tục sửa':'Nhận việc, bắt đầu sửa'}</button>`:''}<button type="button" class="pri" data-act="issDone" data-id="${esc(id)}">Sửa xong</button>`}</div>`;
   if(!dlg.open)dlg.showModal();
 }
 function issueStart(id){const i=S.issues.find(x=>x.id===id);if(!i)return;const isR=isRoomId(i.room);
@@ -1297,7 +1298,7 @@ const isFront=()=>['reception','manager'].includes(role());
 /* Mọi sự kiện của một việc sửa: ai cần biết, nói gì */
 function issEvents(i){const E=[],ro=role(),mine=i.by&&i.by===me?.id;
   E.push({key:i.id,kind:'new',t:i.created||0,for:i.status!=='done'});
-  if(i.status==='done')E.push({key:i.id+':done',kind:'done',t:i.fixedAt||0,for:mine||(i.complaint&&isFront())||(isFront()&&isRoomId(i.room)&&!!inHouseOf(i.room))});
+  if(i.status==='done')E.push({key:i.id+':done',kind:'done',t:i.fixedAt||0,for:i.fixedBy!==me?.id&&(mine||(i.complaint&&isFront())||(isFront()&&isRoomId(i.room)&&!!inHouseOf(i.room)))});
   if(i.ask?.at)E.push({key:i.id+':ask:'+i.ask.at,kind:'ask',t:i.ask.at,for:i.ask.st==='ask'&&i.status!=='done'&&isFront()});
   if(i.ask?.ansAt)E.push({key:i.id+':ans:'+i.ask.ansAt,kind:'ans',t:i.ask.ansAt,for:i.status!=='done'&&(ro==='maintenance'||ro==='manager'||i.ask.by===me?.id)});
   if(i.apprReq?.at)E.push({key:i.id+':appr:'+i.apprReq.at,kind:'appr',t:i.apprReq.at,for:!i.appr&&i.status!=='done'&&ro==='manager'});
@@ -1309,8 +1310,8 @@ function alertList(){if(!live||!seen)return[];
 const markMine=(key)=>{myEv[key]=role()};
 function evText(e){const i=e.i,p=esc(placeOf(i))+' · '+esc(i.title);
   return e.kind==='done'?['✅ Đã sửa xong',p,'Sửa xong '+esc(fmtD(i.fixed))+(i.fixedBy?' bởi '+esc(nameOf(i.fixedBy)):'')+(i.complaint||inHouseOf(i.room)?'. Lễ tân báo lại cho khách.':'')]
-  :e.kind==='ask'?['🚪 Thợ xin vào phòng có khách',p,'Muốn vào: <b>'+esc(i.ask.when||'')+'</b>'+(i.ask.by?' · '+esc(nameOf(i.ask.by)):'')+'. Lễ tân hỏi khách rồi bấm Xem để trả lời.']
-  :e.kind==='ans'?[i.ask.st==='yes'?'✅ Khách đồng ý cho vào sửa':'❌ Khách chưa đồng ý cho vào',p,esc(i.ask.reply||'')+(i.ask.ansBy?' · '+esc(nameOf(i.ask.ansBy)):'')]
+  :e.kind==='ask'?['🚪 Thợ xin vào phòng sửa',p,'Muốn vào: <b>'+esc(i.ask.when||'')+'</b>'+(i.ask.by?' · '+esc(nameOf(i.ask.by)):'')+'. Lễ tân kiểm tra phòng (hỏi khách nếu có) rồi bấm Xem để trả lời.']
+  :e.kind==='ans'?[i.ask.st==='yes'?'✅ Lễ tân xác nhận: vào sửa được':'❌ Lễ tân: chưa vào được',p,esc(i.ask.reply||'')+(i.ask.ansBy?' · '+esc(nameOf(i.ask.ansBy)):'')]
   :e.kind==='appr'?['💰 Xin duyệt chi phí sửa',p,'Dự kiến '+vnd(i.apprReq.cost||0)+(i.apprReq.note?' · '+esc(i.apprReq.note):'')+(i.apprReq.by?' · '+esc(nameOf(i.apprReq.by)):'')]
   :e.kind==='apprd'?[i.appr.ok?'💰 Quản lý đã duyệt chi':'💰 Quản lý không duyệt chi',p,esc(i.appr.note||'')]
   :[i.priority==='urgent'?'🚨 BÁO HỎNG KHẨN CẤP':'🔧 Báo hỏng mới',p+' · '+esc(PRI[i.priority]||''),'Báo lúc '+(i.created?new Date(i.created).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' ':'')+(whoTxt(i)?'bởi '+esc(whoTxt(i)):'')]}
@@ -1342,14 +1343,14 @@ $('#ialert').addEventListener('click',e=>{e.stopPropagation();const b=e.target.c
 /* Ai được sửa: quản lý và bảo trì; khi chưa có thợ riêng thì ai cũng được */
 const canFix=()=>isMgr()||role()==='maintenance'||!S.staff.some(x=>x.role==='maintenance');
 function askInForm(id){const i=S.issues.find(x=>x.id===id);if(!i)return;const k=inHouseOf(i.room);
-  openForm({title:'Nhờ lễ tân hỏi khách cho vào sửa',intro:esc(placeOf(i))+' · '+esc(i.title)+(k?'<br>Khách: <b>'+esc(k.guest||'')+'</b>, ở đến '+esc(fmtD(k.checkout)):''),ok:'Gửi lễ tân',fields:[
+  openForm({title:'Nhờ lễ tân xác nhận phòng / hỏi khách cho vào sửa',intro:esc(placeOf(i))+' · '+esc(i.title)+(k?'<br>Khách: <b>'+esc(k.guest||'')+'</b>, ở đến '+esc(fmtD(k.checkout)):''),ok:'Gửi lễ tân',fields:[
     {k:'when',label:'Muốn vào lúc nào',value:'',ph:'vd: 14h hôm nay, hoặc lúc khách ra ngoài'},
     {k:'long',label:'Sửa mất khoảng',value:'',ph:'vd: 30 phút'},
     {k:'note',label:'Nhắn thêm',value:'',wide:1}],
     validate:v=>v.when?'':'Ghi giờ muốn vào.',
     onSave:async v=>{const at=Date.now();markMine(i.id+':ask:'+at);await put('issues',i.id,{...i,ask:{st:'ask',when:v.when+(v.long?' (khoảng '+v.long+')':''),note:v.note,by:me?.id||'',at}});toast('Đã gửi lễ tân hỏi khách');issueView(i.id)}})}
 function askAnsForm(id,yes){const i=S.issues.find(x=>x.id===id);if(!i?.ask)return;
-  openForm({title:yes?'Khách đồng ý cho vào':'Khách chưa đồng ý',intro:'Thợ xin vào: <b>'+esc(i.ask.when)+'</b>'+(i.ask.note?'<br>'+esc(i.ask.note):''),ok:'Gửi bảo trì',fields:[{k:'reply',label:yes?'Giờ khách đồng ý':'Lý do / hẹn lúc khác',value:yes?i.ask.when:'',wide:1,ph:yes?'vd: 14h, khách ra ngoài':'vd: khách nghỉ trưa, hẹn sau 16h'}],
+  openForm({title:yes?'Cho thợ vào phòng':'Chưa cho vào được',intro:'Thợ xin vào: <b>'+esc(i.ask.when)+'</b>'+(i.ask.note?'<br>'+esc(i.ask.note):''),ok:'Gửi bảo trì',fields:[{k:'reply',label:yes?'Giờ vào được':'Lý do / hẹn lúc khác',value:yes?i.ask.when:'',wide:1,ph:yes?'vd: 14h, khách ra ngoài':'vd: khách nghỉ trưa, hẹn sau 16h'}],
     validate:v=>v.reply?'':'Ghi giờ hoặc lý do để thợ biết.',
     onSave:async v=>{const at=Date.now();markMine(i.id+':ans:'+at);await put('issues',i.id,{...i,ask:{...i.ask,st:yes?'yes':'no',reply:v.reply,ansBy:me?.id||'',ansAt:at},...(!yes?{status:'wait',waitWhy:'Chờ khách đồng ý cho vào'}:{})});toast('Đã báo lại cho bảo trì');issueView(i.id)}})}
 function apprAnsForm(id,ok){const i=S.issues.find(x=>x.id===id);if(!i?.apprReq)return;
