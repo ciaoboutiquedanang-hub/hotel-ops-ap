@@ -467,7 +467,7 @@ function moneyBox(){
   for(const k of list){const m=roomMoney(k),key=k.channel||'other',c=by[key]||(by[key]={...z(),k,d:0});c.n++;T.n++;if(isDebt(k))c.d++;if(!isDebt(k)){m.owed=m.miss+m.soon;m.soon=0;if(stayOf(k)==='booked')m.dep=m.got}for(const x of['total','got','debt','owed','soon','dep','miss']){c[x]+=m[x]||0;T[x]+=m[x]||0}if(m.miss>0)miss.push({k,m})}
   const c=v=>v?nf.format(Math.round(v)):'<span class="note">0</span>',rows=Object.values(by).sort((a,b)=>b.total-a.total);
   const late=list.filter(k=>stayFlag(k)==='late').length;
-  return`<h2>Tiền phòng đã thu ${esc(ymLabel(month).toLowerCase())}</h2><p class="note" style="margin-top:-6px">Khách nhận phòng trong ${esc(ymLabel(month).toLowerCase())}, tính tiền phòng của cả đơn (không gồm dịch vụ, điện) nên có thể khác Tổng doanh thu. Booking.com và khách lẻ được tính là đã thu đủ khi khách nhận phòng. Agoda, Trip.com (Ctrip), Expedia là công nợ cho đến khi đối tác chuyển tiền. Khách chưa đến thì chỉ tiền cọc được tính là đã thu, phần còn lại nằm ở Chưa thu.</p>
+  return`<h2>Tiền phòng đã thu ${esc(ymLabel(month).toLowerCase())}</h2><p class="note" style="margin-top:-6px">Khách nhận phòng trong ${esc(ymLabel(month).toLowerCase())}, tính tiền phòng của cả đơn (không gồm dịch vụ, điện, trừ phần đối tác trả chung với tiền phòng) nên có thể khác Tổng doanh thu. Booking.com và khách lẻ được tính là đã thu đủ khi khách nhận phòng. Agoda, Trip.com (Ctrip), Expedia là công nợ cho đến khi đối tác chuyển tiền. Khách chưa đến thì chỉ tiền cọc được tính là đã thu, phần còn lại nằm ở Chưa thu.</p>
   <div class="grid3" style="margin:0 0 16px">
     <div class="box"><h3>Đã thu</h3><div class="big">${short(T.got)}</div><p class="note">${vnd(T.got)}${T.dep?' · gồm '+vnd(T.dep)+' khách trả trước khi đến':''}</p></div>
     <div class="box"><h3>Chưa thu của khách</h3><div class="big">${short(T.owed)}</div><p class="note">${vnd(T.owed)} · Booking.com và khách lẻ, thu khi nhận phòng</p></div>
@@ -1189,8 +1189,10 @@ let grpSrc=null,grpMap={};
 function grpPaid(k){if(!k.ez?.pay)return false;if(grpSrc!==S.bookings){grpSrc=S.bookings;grpMap={};for(const x of S.bookings)if(x.ez?.code&&x.status!=='cancelled'){const g=grpMap[x.ez.code]||(grpMap[x.ez.code]={n:0,due:0,got:0});g.n++;g.due+=dueOf(x);g.got+=ezCounter(x)}}
   const g=grpMap[k.ez.code];return!!g&&g.n>1&&g.got>0&&g.got>=g.due}
 /* Tiền thu của khách tại quầy (không gồm tiền phòng do đối tác trả sau) */
-const dueOf=k=>(isDebt(k)?0:k.gross||0)+xtra(k);
-const netOwed=k=>Math.round((k.gross||0)*(1-(k.pct||0)/100));
+const dueOf=k=>(isDebt(k)?0:k.gross||0)+xtra(k)-feeByOta(k);
+/* Phí dịch vụ do đối tác trả cùng tiền phòng (vd: khách về sớm, đối tác vẫn trả đêm không ở). Nhận ra khi công nợ ezCloud lớn hơn tiền phòng */
+function feeByOta(k){return isDebt(k)&&k.fee>0?Math.max(0,Math.min(k.fee,(+k.ez?.pay?.debt||0)-(k.gross||0))):0}
+const netOwed=k=>Math.round((k.gross||0)*(1-(k.pct||0)/100))+feeByOta(k);
 /* Quy tắc của chủ khách sạn: Booking.com và khách lẻ trả đủ tiền phòng khi nhận phòng. Trước đó chỉ tiền cọc là đã thu, phần còn lại là chưa thu.
    Khách đã đến thì coi như đã thu đủ tiền phòng, kể cả khi mới ghi tiền cọc. Không áp dụng cho căn hộ thuê tháng, kênh "Khác",
    đơn có hoàn tiền, hoặc đơn đánh dấu khách còn thiếu tiền phòng (owe) */
@@ -1199,7 +1201,7 @@ const atDesk=k=>!isApt(k)&&chPayout(chOf(k.channel)||{id:k.channel,name:k.chName
 const byRule=k=>!k.owe&&atDesk(k)&&['in','out'].includes(stayOf(k))&&!(k.payments||[]).some(p=>p.type==='refund')&&rawPaid(k)<(k.gross||0);
 /* Tiền phòng của một đơn: total = got (đã thu) + debt (công nợ) + miss (khách đã đến, chưa ghi thu) + soon (khách chưa đến) */
 function roomMoney(k){const st=stayOf(k);
-  if(isDebt(k)){const total=netOwed(k),ps=k.payments||[],c=ps.length?paidOf(k):k.channel==='other'?ezCounter(k):0,got=k.payout?total:Math.min(total,Math.max(0,c-xtra(k))),left=total-got;return{total,got,debt:st==='booked'?0:left,miss:0,soon:st==='booked'?left:0}}
+  if(isDebt(k)){const total=netOwed(k),ps=k.payments||[],c=ps.length?paidOf(k):k.channel==='other'?ezCounter(k):0,got=k.payout?total:Math.min(total,Math.max(0,c-dueOf(k))),left=total-got;return{total,got,debt:st==='booked'?0:left,miss:0,soon:st==='booked'?left:0}}
   const total=k.gross||0,got=Math.max(0,Math.min(total,paidOf(k))),left=total-got;return{total,got,debt:0,miss:st==='booked'?0:left,soon:st==='booked'?left:0}}
 const paidOf=k=>byRule(k)?k.gross||0:rawPaid(k);
 const balOf=k=>{const b=Math.round(dueOf(k)-paidOf(k));return isDebt(k)?Math.max(0,b):b};
@@ -1234,7 +1236,7 @@ function bkView(id){
   <h3 style="margin-top:18px">Thu tiền</h3>
   <table><tbody>
    <tr><td>Tiền phòng${isDebt(k)?' · '+esc(payer(k))+(k.payout?' đã trả'+(k.payout.date?' '+esc(fmtD(k.payout.date)):', không rõ ngày'):' trả sau'+(k.payoutDue?.date?', dự kiến về '+esc(fmtD(k.payoutDue.date)):''))+(mgr&&k.payout?` <button type="button" class="sm ghost" data-act="payoutUndo" data-id="${esc(k.id)}">Bỏ đánh dấu</button>`:''):''}</td><td class="n">${nf.format(k.gross||0)}</td></tr>
-   ${k.fee?`<tr><td>Phí dịch vụ</td><td class="n">${nf.format(k.fee)}</td></tr>`:''}
+   ${k.fee?`<tr><td>Phí dịch vụ${feeByOta(k)?' · '+esc(payer(k))+' trả '+nf.format(feeByOta(k))+' cùng tiền phòng':''}</td><td class="n">${nf.format(k.fee)}</td></tr>`:''}
    ${elecAmt(k)?`<tr><td>Tiền điện</td><td class="n">${nf.format(elecAmt(k))}</td></tr>`:''}
    <tr><td><b>${isDebt(k)?'Phải thu của khách':'Tổng phải thu'}</b></td><td class="n"><b>${nf.format(dueOf(k))}</b></td></tr>
    ${ps.map(p=>`<tr><td>${esc(PT[p.type]||'Thu')} · ${esc(fmtD(p.date))} · ${esc(p.method||'')}${p.note?' · '+esc(p.note):''}${p.by?' · '+esc(nameOf(p.by)):''}</td><td class="n">${p.type==='refund'?'−':''}${nf.format(p.amount||0)} <button type="button" class="sm ghost" data-act="rcpt" data-id="${esc(k.id+'|'+p.id)}">Phiếu</button>${mgr?` <button type="button" class="sm ghost danger" data-act="payDel" data-id="${esc(k.id+'|'+p.id)}">Xóa</button>`:''}</td></tr>`).join('')}
