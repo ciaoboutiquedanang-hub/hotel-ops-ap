@@ -156,6 +156,7 @@ dialog form{padding:22px}
 .fields .wide{grid-column:1/-1}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
 .chk input{width:22px;height:22px;min-height:0;accent-color:var(--ac)}
+/* công nợ */.debts{max-height:70vh;overflow:auto}.debts thead th{position:sticky;top:0;background:var(--bg);z-index:1}tr[data-debt][hidden]{display:none!important}
 /* danh sách tick nhiều đơn */.picks{max-height:44vh;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}.fields .pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer}.fields .pick:last-child{border-bottom:0}.fields .pick span{font-size:15px;font-weight:400;color:var(--ink);margin:0}.fields .pick span .note{font-size:13px;color:var(--mut);display:inline}.pick input{width:22px;height:22px;min-height:0;accent-color:var(--ac)}.pick b{font-variant-numeric:tabular-nums}
 .preview{margin:14px 0 0;padding:10px 12px;background:var(--card);border-radius:8px;font-size:15px}
 .err{color:var(--ac-ink)}
@@ -404,7 +405,7 @@ V['doanh-thu']={shell:()=>`<div id="rv"></div><div class="tools"><button class="
   body(){
     const[y,m]=month.split('-').map(Number),a=Date.UTC(y,m-1,1)/864e5,b=Date.UTC(y,m,1)/864e5;
     const fc=$('#fCh')?.value||'',q=($('#fQ')?.value||'').toLowerCase();
-    const rows=S.bookings.filter(k=>dnum(k.checkin)<b&&dnum(k.checkout)>a).filter(k=>!fc||k.channel===fc).filter(k=>!q||[k.guest,roomNo(k.room),k.note,chName(k.channel,k)].join(' ').toLowerCase().includes(q)).sort((x,y)=>String(x.checkin).localeCompare(y.checkin));
+    const rows=S.bookings.filter(k=>dnum(k.checkin)<b&&dnum(k.checkout)>a).filter(k=>!fc||k.channel===fc).filter(k=>!q||[k.guest,bCode(k),roomNo(k.room),k.note,chName(k.channel,k)].join(' ').toLowerCase().includes(q)).sort((x,y)=>String(x.checkin).localeCompare(y.checkin));
     const s=stats(month),chs=Object.entries(s.byCh).sort((x,y)=>y[1].g-x[1].g);
     let tg=0,tc=0;
     const tr=rows.map(k=>{const n=dnum(k.checkout)-dnum(k.checkin),ov=Math.min(dnum(k.checkout),b)-Math.max(dnum(k.checkin),a),f=n>0?ov/n:1,g=(k.gross||0)*f,sv=xtra(k)*f,c=g*(k.pct||0)/100;if(k.status!=='cancelled'){tg+=g+sv;tc+=c}
@@ -424,34 +425,56 @@ V['doanh-thu']={shell:()=>`<div id="rv"></div><div class="tools"><button class="
 
 /* ---------- Đã thu và công nợ tiền phòng ---------- */
 const debtOpen=()=>S.bookings.filter(k=>k.status!=='cancelled'&&isDebt(k)&&roomMoney(k).debt>0).sort((a,b)=>String(a.checkout).localeCompare(b.checkout));
+/* Công nợ theo từng mã booking (một mã có thể gồm nhiều phòng). Đối tác thường trả sau 3 đến 15 ngày, tính từ ngày khách trả phòng */
+const DEBT_MAX=15,bCode=k=>k.code||k.ez?.ota||'';
+const codeKey=k=>(k.channel||'')+'|'+(bCode(k)||k.id);
+function byCode(list,amt){const m={};for(const k of list){const key=codeKey(k),g=m[key]||(m[key]={key,k,code:bCode(k),ks:[],sum:0,inn:k.checkin,out:k.checkout});g.ks.push(k);g.sum+=amt(k);if(k.checkin<g.inn)g.inn=k.checkin;if(k.checkout>g.out)g.out=k.checkout}return Object.values(m)}
+const debtGroups=()=>byCode(debtOpen(),k=>roomMoney(k).debt).map(g=>({...g,wait:dnum(today())-dnum(g.out),staying:g.ks.some(k=>stayOf(k)==='in')})).sort((a,b)=>a.out.localeCompare(b.out)||a.key.localeCompare(b.key));
+const dLate=g=>!g.staying&&g.wait>DEBT_MAX;
+const dRooms=g=>g.ks.map(k=>roomNo(k.room)||'—').join(', '),dGuests=g=>[...new Set(g.ks.map(k=>k.guest).filter(Boolean))].join(', ')||'Khách';
+const dF={q:'',ch:'',st:''};
+function debtFilter(){let n=0,t=0;const q=dF.q.trim().toLowerCase();for(const tr of document.querySelectorAll('tr[data-debt]')){const on=(!q||tr.dataset.q.includes(q))&&(!dF.ch||tr.dataset.ch===dF.ch)&&(!dF.st||tr.dataset.st===dF.st);tr.hidden=!on;if(on){n++;t+=+tr.dataset.debt}}const f=$('#dSum');if(f)f.textContent=n+' mã booking · '+vnd(t)}
+document.addEventListener('input',e=>{const k={dQ:'q',dCh:'ch',dSt:'st'}[e.target.id];if(k){dF[k]=e.target.value;debtFilter()}});
+function debtBox(){
+  const G=debtGroups(),late=G.filter(dLate),sum=L=>L.reduce((t,g)=>t+g.sum,0),chs=[...new Set(G.map(g=>g.k.channel))];
+  if(dF.ch&&!chs.includes(dF.ch))dF.ch='';setTimeout(debtFilter,0);
+  const paid=byCode(S.bookings.filter(k=>k.payout),k=>k.payout.amount||0).sort((a,b)=>String(b.k.payout.date).localeCompare(a.k.payout.date)||(b.k.payout.at||0)-(a.k.payout.at||0)),opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(l)}</option>`;
+  return`<h3 style="margin-top:28px">Công nợ theo từng mã booking (tất cả các tháng)</h3><p class="note" style="margin-top:-2px">Mỗi dòng là một mã booking. Tiền về mã nào thì bấm <b>Đã nhận tiền</b> ở mã đó. Số ngày chờ tính từ ngày khách trả phòng, quá ${DEBT_MAX} ngày thì báo đỏ.</p>
+  ${G.length?`<p><b>${G.length} mã chưa trả</b> · ${vnd(sum(G))}${late.length?` &nbsp; <span class="err"><b>${late.length} mã quá ${DEBT_MAX} ngày</b> · ${vnd(sum(late))}</span>`:''}</p>
+  <div class="tools" style="margin-bottom:8px"><input id="dQ" type="search" value="${esc(dF.q)}" placeholder="Tìm mã booking, tên khách, phòng" aria-label="Tìm trong công nợ" style="flex:1 1 240px"><select id="dCh" aria-label="Lọc đối tác">${opt('','Tất cả đối tác',dF.ch)}${chs.map(c=>opt(c,chName(c,G.find(g=>g.k.channel===c).k),dF.ch)).join('')}</select><select id="dSt" aria-label="Lọc tình trạng">${opt('','Mọi tình trạng',dF.st)}${opt('late','Quá '+DEBT_MAX+' ngày',dF.st)}${opt('wait','Trong '+DEBT_MAX+' ngày',dF.st)}${opt('in','Khách đang ở',dF.st)}</select><button class="ghost" data-act="payout">Ghi nhiều mã cùng lúc</button></div>
+  <div class="scroll debts"><table class="stack"><thead><tr><th>Mã booking</th><th>Đối tác</th><th>Khách</th><th>Phòng</th><th>Ngày ở</th><th>Đã chờ</th><th class="n">Còn nợ</th><th></th></tr></thead><tbody>${G.map(g=>`<tr data-debt="${g.sum}" data-ch="${esc(g.k.channel)}" data-st="${g.staying?'in':dLate(g)?'late':'wait'}" data-q="${esc((g.code+' '+dGuests(g)+' '+dRooms(g)).toLowerCase())}"><td><b>${esc(g.code||'Chưa có mã')}</b></td><td>${esc(chName(g.k.channel,g.k))}</td><td><a href="#" data-act="bkView" data-id="${esc(g.k.id)}">${esc(dGuests(g))}</a></td><td>${esc(dRooms(g))}</td><td>${esc(fmtD(g.inn).slice(0,5))} → ${esc(fmtD(g.out))}</td><td>${g.staying?'<span class="tag">Khách đang ở</span>':`<span class="tag ${dLate(g)?'ac':''}">${g.wait<=0?'Hôm nay':g.wait+' ngày'}</span>`}</td><td class="n"><b>${nf.format(g.sum)}</b></td><td><button class="sm pri" data-act="payCode" data-id="${esc(g.key)}">Đã nhận tiền</button></td></tr>`).join('')}</tbody></table></div><p class="note">Đang hiện: <b id="dSum"></b></p>`:'<p class="note">Không còn mã booking nào chờ đối tác trả.</p>'}
+  ${paid.length?sec('paid','Mã booking đã nhận tiền',paid.length+' mã · '+vnd(sum(paid)),`<ul class="list">${paid.slice(0,100).map(g=>`<li><span><b>${esc(g.code||'Chưa có mã')}</b> · ${esc(chName(g.k.channel,g.k))} · ${esc(dGuests(g))} <span class="note">phòng ${esc(dRooms(g))} · nhận ngày ${esc(fmtD(g.k.payout.date))}</span></span><span><b>${nf.format(g.sum)}</b> <button class="sm ghost" data-act="codeUndo" data-id="${esc(g.key)}">Bỏ</button></span></li>`).join('')}</ul>`):''}`}
+async function payGroups(L,date){const done=[];try{for(const g of L)for(const x of g.ks){const k=bkFind(x.id);if(!k||k.payout)continue;await bkSet(k,{payout:{date,amount:roomMoney(k).debt,by:me?.id||'',at:Date.now()}});done.push(k.id)}}
+  finally{if(done.length)toast(L.length===1?'Đã nhận tiền mã '+(L[0].code||dGuests(L[0]))+': '+vnd(L[0].sum):'Đã ghi nhận tiền '+L.length+' mã booking',async()=>{for(const id of done)await payoutDrop(id);toast('Đã hoàn tác')})}}
+function payCode(key){const g=debtGroups().find(x=>x.key===key);if(!g)return;const nm=chName(g.k.channel,g.k);
+  openForm({title:'Đã nhận tiền · '+(g.code||dGuests(g)),ok:'Đã nhận '+vnd(g.sum),intro:esc(nm)+' · '+esc(dGuests(g))+' · phòng '+esc(dRooms(g))+'<br>'+esc(fmtD(g.inn))+' → '+esc(fmtD(g.out))+' · <b>'+vnd(g.sum)+'</b>',fields:[{k:'date',label:'Ngày nhận tiền',type:'date',value:today()}],validate:v=>v.date?'':'Chọn ngày nhận tiền.',onSave:v=>payGroups([g],v.date)})}
 function moneyBox(){
   const list=S.bookings.filter(k=>k.status!=='cancelled'&&(k.checkin||'').slice(0,7)===month),by={},z=()=>({n:0,total:0,got:0,debt:0,miss:0,soon:0}),T=z(),miss=[];
   for(const k of list){const m=roomMoney(k),key=k.channel||'other',c=by[key]||(by[key]={...z(),k,d:0});c.n++;T.n++;if(isDebt(k))c.d++;for(const x of['total','got','debt','miss','soon']){c[x]+=m[x];T[x]+=m[x]}if(m.miss>0)miss.push({k,m})}
-  const open=debtOpen(),P={};let od=0;for(const k of open){const m=roomMoney(k).debt,p=P[k.channel]||(P[k.channel]={k,n:0,sum:0,old:k.checkout});p.n++;p.sum+=m;od+=m}
+  const open=debtGroups(),od=open.reduce((t,g)=>t+g.sum,0);
   const c=v=>v?nf.format(Math.round(v)):'<span class="note">0</span>',rows=Object.values(by).sort((a,b)=>b.total-a.total);
   const late=list.filter(k=>stayFlag(k)==='late').length;
   return`<h2 id="cong-no">Đã thu và công nợ tiền phòng</h2><p class="note" style="margin-top:-6px">Khách nhận phòng trong ${esc(ymLabel(month).toLowerCase())}, tính tiền phòng của cả đơn (không gồm dịch vụ, điện) nên có thể khác Doanh thu gộp ở trên. Booking.com và khách lẻ thu khi nhận phòng. Agoda, Trip.com (Ctrip), Expedia trả sau.</p>
   <div class="grid3" style="margin:0 0 16px">
     <div class="box"><h3>Đã thu</h3><div class="big">${short(T.got)}</div><p class="note">${vnd(T.got)}</p></div>
     <div class="box"><h3>Công nợ trong tháng</h3><div class="big">${short(T.debt)}</div><p class="note">${vnd(T.debt)} · đối tác chưa trả</p></div>
-    <div class="box"><h3>Tổng công nợ mọi tháng</h3><div class="big ${od?'alert':''}">${short(od)}</div><p class="note">${vnd(od)} · ${open.length} đơn</p></div></div>
+    <div class="box"><h3>Tổng công nợ mọi tháng</h3><div class="big ${od?'alert':''}">${short(od)}</div><p class="note">${vnd(od)} · ${open.length} mã booking</p></div></div>
   ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Kênh</th><th class="n">Số đơn</th><th class="n">Tiền phòng</th><th class="n">Đã thu</th><th class="n">Công nợ</th><th class="n">Chưa ghi thu</th><th class="n">Khách chưa đến</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${esc(chName(x.k.channel,x.k))}</b><br><span class="note">${x.d?'Đối tác trả sau':'Thu khi nhận phòng'}</span></td><td class="n">${x.n}</td><td class="n">${c(x.total)}</td><td class="n"><b>${c(x.got)}</b></td><td class="n"><b class="${x.debt?'err':''}">${c(x.debt)}</b></td><td class="n">${c(x.miss)}</td><td class="n">${c(x.soon)}</td></tr>`).join('')}</tbody>
     <tfoot><tr><td>Tổng</td><td class="n">${T.n}</td><td class="n">${c(T.total)}</td><td class="n">${c(T.got)}</td><td class="n">${c(T.debt)}</td><td class="n">${c(T.miss)}</td><td class="n">${c(T.soon)}</td></tr></tfoot></table></div>`:`<div class="empty">Chưa có khách nhận phòng trong ${esc(ymLabel(month).toLowerCase())}.</div>`}
   ${late?`<p class="note">${late} đơn đã qua ngày đến mà chưa bấm Nhận phòng nên đang nằm ở cột Khách chưa đến.</p>`:''}
   ${miss.length?`<details class="msec" data-k="miss"${mOpen.has('miss')?' open':''} style="margin-top:14px"><summary><b>Khách đã nhận phòng nhưng app chưa ghi thu đủ</b><span class="note">${miss.length} đơn · ${vnd(T.miss)}</span></summary><div class="msec-b"><ul class="list">${miss.map(({k,m})=>`<li><span><b>${esc(roomNo(k.room)||'—')}</b> · <a href="#" data-act="bkView" data-id="${esc(k.id)}">${esc(k.guest||'Khách')}</a> <span class="note">${esc(chName(k.channel,k))} · ${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}</span></span><span><b class="err">${nf.format(Math.round(m.miss))}</b> <button class="sm ghost" data-act="pay" data-id="${esc(k.id)}">Thu tiền</button></span></li>`).join('')}</ul></div></details>`:''}
-  <h3 style="margin-top:24px">Đối tác còn nợ (tất cả các tháng)</h3>
-  ${open.length?`<div class="scroll"><table class="stack"><thead><tr><th>Đối tác</th><th class="n">Số đơn</th><th>Khách trả phòng sớm nhất</th><th class="n">Còn nợ</th><th></th></tr></thead><tbody>${Object.entries(P).sort((a,b)=>b[1].sum-a[1].sum).map(([id,p])=>`<tr><td><b>${esc(chName(id,p.k))}</b></td><td class="n">${p.n}</td><td>${esc(fmtD(p.old))}</td><td class="n"><b class="err">${nf.format(p.sum)}</b></td><td><button class="sm pri" data-act="payout" data-id="${esc(id)}">Ghi đối tác đã trả</button></td></tr>`).join('')}</tbody><tfoot><tr><td>Tổng</td><td class="n">${open.length}</td><td></td><td class="n">${nf.format(od)}</td><td></td></tr></tfoot></table></div>`:'<p class="note">Không còn đối tác nào nợ tiền phòng.</p>'}
+  ${debtBox()}
   <div style="height:36px"></div>`}
-function payoutForm(ch){
-  const L=debtOpen().filter(k=>k.channel===ch);if(!L.length)return;const name=chName(ch,L[0]);
-  openForm({title:name+' đã trả tiền',ok:'Ghi đã trả',intro:'Tick các đơn '+esc(name)+' đã chuyển tiền. Chọn ngày ở ô thứ hai để tick nhanh mọi đơn khách trả phòng đến hết ngày đó.',fields:[
-    {k:'date',label:'Ngày nhận tiền',type:'date',value:today()},{k:'upto',label:'Tick đơn trả phòng đến hết ngày',type:'date',value:''},
-    {k:'ids',label:'Các đơn còn nợ ('+L.length+')',type:'picks',options:L.map(k=>[k.id,`<b>${esc(roomNo(k.room)||'—')}</b> · ${esc(k.guest||'Khách')}<br><span class="note">${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}${k.ez?.ota?' · '+esc(k.ez.ota):''}</span>`,nf.format(roomMoney(k).debt)])}],
-    onChange:(e,f)=>{if(e.target.name==='upto')for(const i of f.querySelectorAll('input[name=ids]')){const k=L.find(x=>x.id===i.value);i.checked=!!e.target.value&&k.checkout<=e.target.value}},
-    preview:v=>'Đã chọn '+v.ids.length+' đơn · <b>'+vnd(L.filter(k=>v.ids.includes(k.id)).reduce((t,k)=>t+roomMoney(k).debt,0))+'</b>',
-    validate:v=>!v.date?'Chọn ngày nhận tiền.':!v.ids.length?'Tick ít nhất một đơn.':'',
-    onSave:async v=>{const done=[];try{for(const id of v.ids){const k=bkFind(id);if(!k)continue;await bkSet(k,{payout:{date:v.date,amount:roomMoney(k).debt,by:me?.id||'',at:Date.now()}});done.push(id)}}
-      finally{if(done.length)toast('Đã ghi '+name+' trả '+done.length+' đơn',async()=>{for(const id of done)await payoutDrop(id);toast('Đã hoàn tác')})}}})}
+function payoutForm(){
+  const L=debtGroups();if(!L.length)return;
+  openForm({title:'Ghi nhiều mã đã nhận tiền',ok:'Ghi đã nhận',intro:'Dùng khi nhiều mã về tiền cùng một ngày. Tick từng mã đã nhận tiền.',fields:[
+    {k:'date',label:'Ngày nhận tiền',type:'date',value:today()},{k:'upto',label:'Tick nhanh: khách trả phòng đến hết ngày',type:'date',value:''},
+    {k:'ch',label:'Đối tác khi tick nhanh',type:'select',options:[['','Tất cả đối tác'],...[...new Set(L.map(g=>g.k.channel))].map(c=>[c,chName(c,L.find(g=>g.k.channel===c).k)])],value:dF.ch},
+    {k:'ids',label:'Mã booking chưa trả ('+L.length+')',type:'picks',options:L.map(g=>[g.key,`<b>${esc(g.code||'Chưa có mã')}</b> · ${esc(chName(g.k.channel,g.k))}<br><span class="note">${esc(dGuests(g))} · phòng ${esc(dRooms(g))} · ${esc(fmtD(g.inn))} → ${esc(fmtD(g.out))}</span>`,nf.format(g.sum)])}],
+    onChange:(e,f)=>{if(e.target.name!=='upto'&&e.target.name!=='ch')return;const d=f.elements.upto.value,c=f.elements.ch.value;if(!d)return;for(const i of f.querySelectorAll('input[name=ids]')){const g=L.find(x=>x.key===i.value);i.checked=g.out<=d&&(!c||g.k.channel===c)}},
+    preview:v=>'Đã chọn '+v.ids.length+' mã · <b>'+vnd(L.filter(g=>v.ids.includes(g.key)).reduce((t,g)=>t+g.sum,0))+'</b>',
+    validate:v=>!v.date?'Chọn ngày nhận tiền.':!v.ids.length?'Tick ít nhất một mã.':'',
+    onSave:v=>payGroups(L.filter(g=>v.ids.includes(g.key)),v.date)})}
 async function payoutDrop(id){const k=bkFind(id);if(!k?.payout)return;const n={...k};delete n.payout;await put('bookings',id,n,{ops:true})}
 
 V['chi-phi']={shell:()=>`<div id="rv"></div><div class="tools"><button class="pri" data-act="addE">+ Thêm chi phí</button><button class="ghost" data-act="copyFixed">Chép khoản cố định tháng trước</button><button class="ghost" data-act="impE">Nhập từ Excel</button><button class="ghost" data-act="expE">Tải file Excel</button><span class="sp"></span>
@@ -662,7 +685,8 @@ function bookingForm(b,pre){
     {k:'checkout',label:'Ngày trả phòng',type:'date',value:b.checkout},
     {k:'room',label:'Phòng',type:'select',options:[['','— Chọn phòng —'],...roomsSorted().map(r=>[r.id,r.no+(r.type?' · '+r.type:'')+(r.noSell?' (không bán)':'')])],value:b.room},
     {k:'channel',label:'Kênh bán',type:'select',options:c.channels.map(x=>[x.id,x.name]).concat(chOf(b.channel)||!b.channel?[]:[[b.channel,chName(b.channel,b)]]),value:b.channel},
-    {k:'guest',label:'Tên khách / mã đặt phòng',value:b.guest},
+    {k:'guest',label:'Tên khách',value:b.guest},
+    {k:'code',label:'Mã booking (Agoda, Trip.com, Expedia…)',value:bCode(b)},
     {k:'gross',label:isMgr()?'Tổng tiền phòng khách trả':'Giá phòng khách trả (cả kỳ ở)',type:'money',value:b.gross??''},
     {k:'fee',label:'Phí dịch vụ (nhập tay, tính vào doanh thu)',type:'money',value:b.fee||'',ph:'vd: giặt ủi, đưa đón, thuê xe…'},
     ...(isMgr()?[{k:'pct',label:'Hoa hồng kênh (%)',type:'number',value:b.pct??chPct(b.channel)}]:[]),
@@ -971,7 +995,7 @@ async function saveFile(name,data){
 async function exportXlsx(kind){
   let X;try{X=await loadXLSX()}catch(e){toast(e.message);return}
   const isB=kind==='b';
-  const rows=isB?[...S.bookings].sort((a,b)=>String(a.checkin).localeCompare(b.checkin)).map(k=>{const c=(k.gross||0)*(k.pct||0)/100;return{'Ngày nhận':k.checkin,'Ngày trả':k.checkout,'Số đêm':dnum(k.checkout)-dnum(k.checkin),'Phòng':roomNo(k.room),'Khách':k.guest||'','Số điện nhận':k.meterIn||'','Số điện trả':k.meterOut||'','Điện (kWh)':kwh(k)??'','Tiền điện':kwh(k)!=null?Math.round(kwh(k)*(k.elecPrice??cfg().elecPrice)):'','Kênh':chName(k.channel,k),'Tổng tiền phòng':k.gross||0,'Phí dịch vụ':k.fee||0,'Hoa hồng %':k.pct||0,'Hoa hồng':Math.round(c),'Thực nhận':Math.round((k.gross||0)-c+xtra(k)),'Trạng thái':k.status==='cancelled'?'Đã hủy':'Đã xác nhận','Tiền phòng đã thu':roomMoney(k).got,'Công nợ đối tác':k.status==='cancelled'?0:roomMoney(k).debt,'Đã thu':isDebt(k)?(roomMoney(k).got>=roomMoney(k).total?'Đối tác đã trả':'Đối tác trả sau'):balOf(k)<=0?'Có':'Chưa','Ghi chú':k.note||''}})
+  const rows=isB?[...S.bookings].sort((a,b)=>String(a.checkin).localeCompare(b.checkin)).map(k=>{const c=(k.gross||0)*(k.pct||0)/100;return{'Ngày nhận':k.checkin,'Ngày trả':k.checkout,'Số đêm':dnum(k.checkout)-dnum(k.checkin),'Phòng':roomNo(k.room),'Khách':k.guest||'','Mã booking':bCode(k),'Số điện nhận':k.meterIn||'','Số điện trả':k.meterOut||'','Điện (kWh)':kwh(k)??'','Tiền điện':kwh(k)!=null?Math.round(kwh(k)*(k.elecPrice??cfg().elecPrice)):'','Kênh':chName(k.channel,k),'Tổng tiền phòng':k.gross||0,'Phí dịch vụ':k.fee||0,'Hoa hồng %':k.pct||0,'Hoa hồng':Math.round(c),'Thực nhận':Math.round((k.gross||0)-c+xtra(k)),'Trạng thái':k.status==='cancelled'?'Đã hủy':'Đã xác nhận','Tiền phòng đã thu':roomMoney(k).got,'Ngày đối tác trả':k.payout?.date||'','Công nợ đối tác':k.status==='cancelled'?0:roomMoney(k).debt,'Đã thu':isDebt(k)?(roomMoney(k).got>=roomMoney(k).total?'Đối tác đã trả':'Đối tác trả sau'):balOf(k)<=0?'Có':'Chưa','Ghi chú':k.note||''}})
     :[...S.expenses].sort((a,b)=>String(a.date).localeCompare(b.date)).map(e=>({'Ngày':e.date,'Hạng mục':e.cat,'Số tiền':e.amount||0,'Nội dung':e.desc||'','Thanh toán':e.pay||'','Cố định':e.fixed?'Có':''}));
   const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.json_to_sheet(rows),isB?'Dat phong':'Chi phi');
   if(isB){const sum=[...Array(12)].map((_,i)=>{const ym=ymAdd(month,i-11),s=stats(ym);return{'Tháng':ym,'Doanh thu gộp':Math.round(s.gross),'Hoa hồng':Math.round(s.comm),'Doanh thu thuần':Math.round(s.net),'Chi phí':Math.round(s.exp),'Lãi/lỗ':Math.round(s.profit),'Công suất %':Math.round(s.occ*1000)/10,'ADR':Math.round(s.adr),'RevPAR':Math.round(s.revpar)}});X.utils.book_append_sheet(wb,X.utils.json_to_sheet(sum),'Lai lo 12 thang')}
@@ -1175,6 +1199,7 @@ function bkView(id){
    ${k.inAt?`<tr><td>Đã nhận phòng</td><td>${esc(hm(k.inAt))}${k.inBy?' · '+esc(nameOf(k.inBy)):''}</td></tr>`:''}
    ${k.outAt?`<tr><td>Đã trả phòng</td><td>${esc(hm(k.outAt))}${k.outBy?' · '+esc(nameOf(k.outBy)):''}</td></tr>`:''}
    ${isApt(k)&&(k.meterIn>0)?`<tr><td>Số điện</td><td>${nf.format(k.meterIn||0)}${lastMeter(k)>k.meterIn||k.meterOut>0?' → '+nf.format(k.meterOut>0?k.meterOut:lastMeter(k)):''}${u!=null?' · '+nf.format(u)+' kWh · '+vnd(u*pr):''}</td></tr>`:''}
+   ${bCode(k)?`<tr><td>Mã booking</td><td><b>${esc(bCode(k))}</b></td></tr>`:''}
    ${k.note?`<tr><td>Ghi chú</td><td>${esc(k.note)}</td></tr>`:''}
   </tbody></table>
   <h3 style="margin-top:18px">Khách lưu trú (${gs.length})</h3>
@@ -1459,7 +1484,7 @@ const A={
   elec:()=>openForm({title:'Giá điện',fields:[{k:'p',label:'Giá mỗi kWh (đồng)',type:'money',value:cfg().elecPrice}],validate:v=>v.p>0?'':'Nhập giá điện.',onSave:v=>saveCfg({elecPrice:v.p}).then(()=>toast('Đã lưu giá điện'))}),
   bkView,bkIn,bkOut,pay:id=>payForm(id),
   rcpt:x=>{const[b,p]=x.split('|');receipt(b,p)},
-  payout:id=>payoutForm(id),payoutUndo:async id=>{await payoutDrop(id);toast('Đã chuyển lại thành công nợ');bkView(id)},
+  payout:()=>payoutForm(),payCode:id=>payCode(id),codeUndo:async key=>{const L=S.bookings.filter(k=>k.payout&&codeKey(k)===key);for(const k of L)await payoutDrop(k.id);toast('Đã chuyển lại thành công nợ')},payoutUndo:async id=>{await payoutDrop(id);toast('Đã chuyển lại thành công nợ');bkView(id)},
   payDel:x=>{const[b,pid]=x.split('|'),k=bkFind(b);if(!k)return;const p=(k.payments||[]).find(y=>y.id===pid);openForm({title:'Xóa khoản thu?',intro:'Xóa khoản '+esc(PT[p?.type]||'')+' '+vnd(p?.amount||0)+' ngày '+esc(fmtD(p?.date))+'.',ok:'Xóa',fields:[],onSave:async()=>{const nk={...k,payments:(k.payments||[]).filter(y=>y.id!==pid)};await bkSet(k,withPaid(nk));bkView(b)}})},
   billNew:id=>billNew(id),
   billView:x=>{const[b,bi]=x.split('|'),k=bkFind(b),bl=(k?.bills||[]).find(y=>y.id===bi);bl&&showDoc('Hóa đơn tháng',billHtml(k,bl),'hoa-don-'+roomNo(k.room)+'-'+bl.to+'.html')},

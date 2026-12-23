@@ -48,5 +48,5 @@
 ## Đã thu và công nợ tiền phòng
 - Tab **Doanh thu** (quản lý) có bảng theo kênh, tính cả đơn của khách **nhận phòng** trong tháng: Đã thu, Công nợ, Chưa ghi thu (khách đã đến nhưng chưa có ghi nhận), Khách chưa đến.
 - Booking.com và khách lẻ thu đủ khi nhận phòng (hộp Nhận phòng điền sẵn số phải thu). Agoda, Trip.com, Expedia trả sau: khách chỉ phải trả dịch vụ tại quầy. Đổi theo từng kênh trong Cài đặt (`channels[].payout`: `checkin` | `debt`). Kênh "Khác" theo cột công nợ của ezCloud.
-- Công nợ = tiền phòng trừ hoa hồng của đơn (`pct`), phát sinh khi khách nhận phòng. Bấm **Ghi đối tác đã trả** để tick các đơn đã nhận tiền; lưu ở `bookings.payout` {date, amount, by, at}.
+- Công nợ = tiền phòng trừ hoa hồng của đơn (`pct`), phát sinh khi khách nhận phòng. Theo dõi theo **từng mã booking** (`ez.ota` hoặc `code` nhập tay; một mã có thể nhiều phòng), có số ngày chờ từ ngày trả phòng, quá 15 ngày báo đỏ. Bấm **Đã nhận tiền** ở từng mã; lưu ở `bookings.payout` {date, amount, by, at}.
 - Đoàn nhiều phòng trong ezCloud ghi tiền chung một phòng: nếu tổng đã thu đủ cho cả đoàn thì mọi phòng được coi là đã thu.
