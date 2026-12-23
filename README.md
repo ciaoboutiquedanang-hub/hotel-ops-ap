@@ -46,6 +46,7 @@
 - Nếu khách đã trả nhiều hơn số phải thu, app báo **Thu thừa, cần hoàn** để ghi Hoàn tiền.
 
 ## Đã thu và công nợ tiền phòng
+- Tab Doanh thu (quản lý) chia 5 mục bằng thẻ `rvNav`: Tổng doanh thu, Đã thu, Công nợ, Đơn đặt phòng, Các tháng sau. Bộ lọc kênh và ô tìm chỉ hiện ở mục Đơn đặt phòng; lễ tân chỉ thấy danh sách đơn.
 - Tab **Doanh thu** (quản lý) có bảng theo kênh, tính cả đơn của khách **nhận phòng** trong tháng: Đã thu, Công nợ, Chưa ghi thu (khách đã đến nhưng chưa có ghi nhận), Khách chưa đến.
 - Booking.com và khách lẻ thu đủ khi nhận phòng (hộp Nhận phòng điền sẵn số phải thu). Agoda, Trip.com, Expedia trả sau: khách chỉ phải trả dịch vụ tại quầy. Đổi theo từng kênh trong Cài đặt (`channels[].payout`: `checkin` | `debt`). Kênh "Khác" theo cột công nợ của ezCloud.
 - Công nợ = tiền phòng trừ hoa hồng của đơn (`pct`), phát sinh khi khách nhận phòng. Theo dõi theo **từng mã booking** (`ez.ota` hoặc `code` nhập tay; một mã có thể nhiều phòng), có số ngày chờ từ ngày trả phòng, quá 15 ngày báo đỏ. Bấm **Đã nhận tiền** ở từng mã; lưu ở `bookings.payout` {date, amount, by, at}.
