@@ -437,13 +437,14 @@ V['doanh-thu']={shell:()=>`<div id="rv"></div><div class="tools"><button class="
 
 /* ---------- Đã thu và công nợ tiền phòng ---------- */
 const debtOpen=()=>S.bookings.filter(k=>k.status!=='cancelled'&&isDebt(k)&&roomMoney(k).debt>0).sort((a,b)=>String(a.checkout).localeCompare(b.checkout));
-/* Công nợ theo từng mã booking (một mã có thể gồm nhiều phòng). Đối tác thường trả sau 3 đến 15 ngày, tính từ ngày khách trả phòng */
-const DEBT_MAX=15,bCode=k=>k.code||k.ez?.ota||'';
+/* Công nợ theo từng mã booking (một mã có thể gồm nhiều phòng). Đối tác thường trả sau 3 đến 15 ngày, tính từ ngày khách trả phòng.
+   Riêng Agoda thực tế trả sau 34 đến 51 ngày nên mức báo đỏ là 45 ngày (chủ khách sạn chọn) */
+const DEBT_MAX=15,debtMax=k=>/agoda/i.test((k.channel||'')+' '+chName(k.channel,k))?45:DEBT_MAX,bCode=k=>k.code||k.ez?.ota||'';
 const codeKey=k=>(k.channel||'')+'|'+(bCode(k)||k.id);
 function byCode(list,amt){const m={};for(const k of list){const key=codeKey(k),g=m[key]||(m[key]={key,k,code:bCode(k),ks:[],sum:0,inn:k.checkin,out:k.checkout});g.ks.push(k);g.sum+=amt(k);if(k.checkin<g.inn)g.inn=k.checkin;if(k.checkout>g.out)g.out=k.checkout}return Object.values(m)}
 const debtGroups=()=>byCode(debtOpen(),k=>roomMoney(k).debt).map(g=>({...g,wait:dnum(today())-dnum(g.out),staying:g.ks.some(k=>stayOf(k)==='in'),due:g.ks.map(k=>k.payoutDue?.date||'').sort().pop()})).sort((a,b)=>a.out.localeCompare(b.out)||a.key.localeCompare(b.key));
 /* payoutDue {date, note}: đối tác đã báo ngày trả. Tiền chưa về nên vẫn là công nợ, chỉ báo đỏ khi qua ngày hẹn */
-const dLate=g=>!g.staying&&(g.due?g.due<today():g.wait>DEBT_MAX);
+const dLate=g=>!g.staying&&(g.due?g.due<today():g.wait>debtMax(g.k));
 const payDateErr=d=>!d?'Chọn ngày nhận tiền.':d>today()?'Ngày này chưa tới. Tiền chưa về thì vẫn là công nợ, khi nào nhận được hãy ghi.':'';
 const dRooms=g=>g.ks.map(k=>roomNo(k.room)||'—').join(', '),dGuests=g=>[...new Set(g.ks.map(k=>k.guest).filter(Boolean))].join(', ')||'Khách';
 const dF={q:'',ch:'',st:''};
@@ -453,7 +454,7 @@ function debtBox(){
   const G=debtGroups(),late=G.filter(dLate),sum=L=>L.reduce((t,g)=>t+g.sum,0),chs=[...new Set(G.map(g=>g.k.channel))];
   if(dF.ch&&!chs.includes(dF.ch))dF.ch='';setTimeout(debtFilter,0);
   const paid=byCode(S.bookings.filter(k=>k.payout),k=>k.payout.amount||0).sort((a,b)=>String(b.k.payout.date).localeCompare(a.k.payout.date)||(b.k.payout.at||0)-(a.k.payout.at||0)),opt=(v,l,c)=>`<option value="${esc(v)}"${v===c?' selected':''}>${esc(l)}</option>`;
-  return`<h2>Công nợ theo từng mã booking (tất cả các tháng)</h2><p class="note" style="margin-top:-6px">Mỗi dòng là một mã booking. Tiền về mã nào thì bấm <b>Đã nhận tiền</b> ở mã đó. Số ngày chờ tính từ ngày khách trả phòng, quá ${DEBT_MAX} ngày thì báo đỏ. Mã đã có ngày đối tác hẹn trả thì chỉ báo đỏ khi qua ngày hẹn. Booking.com và khách lẻ không có ở đây vì đã thu khi khách nhận phòng.</p>
+  return`<h2>Công nợ theo từng mã booking (tất cả các tháng)</h2><p class="note" style="margin-top:-6px">Mỗi dòng là một mã booking. Tiền về mã nào thì bấm <b>Đã nhận tiền</b> ở mã đó. Số ngày chờ tính từ ngày khách trả phòng, quá hạn thì báo đỏ: Agoda sau 45 ngày, các đối tác khác sau ${DEBT_MAX} ngày. Mã đã có ngày đối tác hẹn trả thì chỉ báo đỏ khi qua ngày hẹn. Booking.com và khách lẻ không có ở đây vì đã thu khi khách nhận phòng.</p>
   ${G.length?`<p><b>${G.length} mã chưa trả</b> · ${vnd(sum(G))}${late.length?` &nbsp; <span class="err"><b>${late.length} mã quá hạn</b> · ${vnd(sum(late))}</span>`:''}</p>
   <div class="tools" style="margin-bottom:8px"><input id="dQ" type="search" value="${esc(dF.q)}" placeholder="Tìm mã booking, tên khách, phòng" aria-label="Tìm trong công nợ" style="flex:1 1 240px"><select id="dCh" aria-label="Lọc đối tác">${opt('','Tất cả đối tác',dF.ch)}${chs.map(c=>opt(c,chName(c,G.find(g=>g.k.channel===c).k),dF.ch)).join('')}</select><select id="dSt" aria-label="Lọc tình trạng">${opt('','Mọi tình trạng',dF.st)}${opt('late','Quá hạn',dF.st)}${opt('wait','Chưa quá hạn',dF.st)}${opt('in','Khách đang ở',dF.st)}</select><button class="ghost" data-act="payout">Ghi nhiều mã cùng lúc</button></div>
   <div class="scroll debts"><table class="stack"><thead><tr><th>Mã booking</th><th>Đối tác</th><th>Khách</th><th>Phòng</th><th>Ngày ở</th><th>Đã chờ</th><th class="n">Còn nợ</th><th></th></tr></thead><tbody>${G.map(g=>`<tr data-debt="${g.sum}" data-ch="${esc(g.k.channel)}" data-st="${g.staying?'in':dLate(g)?'late':'wait'}" data-q="${esc((g.code+' '+dGuests(g)+' '+dRooms(g)).toLowerCase())}"><td><b>${esc(g.code||'Chưa có mã')}</b></td><td>${esc(chName(g.k.channel,g.k))}</td><td><a href="#" data-act="bkView" data-id="${esc(g.k.id)}">${esc(dGuests(g))}</a></td><td>${esc(dRooms(g))}</td><td>${esc(fmtD(g.inn).slice(0,5))} → ${esc(fmtD(g.out))}</td><td>${g.staying?'<span class="tag">Khách đang ở</span>':`<span class="tag ${dLate(g)?'ac':''}">${g.wait<=0?'Hôm nay':g.wait+' ngày'}</span>`}${g.due?`<br><span class="note">dự kiến về ${esc(fmtD(g.due))}</span>`:''}</td><td class="n"><b>${nf.format(g.sum)}</b></td><td><button class="sm pri" data-act="payCode" data-id="${esc(g.key)}">Đã nhận tiền</button></td></tr>`).join('')}</tbody></table></div><p class="note">Đang hiện: <b id="dSum"></b></p>`:'<p class="note">Không còn mã booking nào chờ đối tác trả.</p>'}
