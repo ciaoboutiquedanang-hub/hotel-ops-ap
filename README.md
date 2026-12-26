@@ -58,3 +58,10 @@
 - Tình trạng không lưu riêng: món đang hỏng là món có `issues` chưa xong với `issues.asset` = id món. Sửa xong trong Bảo trì thì món tự về "Dùng tốt".
 - Phiếu Kiểm tra phòng định kỳ gồm cả danh sách tài sản của phòng (bỏ qua món đã báo hỏng, để không ghi trùng).
 - Số lần thay thế: mỗi lần thay là một bản ghi `swaps/<id>` {room, asset, date, qty, cost, note, by, issue?}. Ghi bằng nút **Thay mới**, hoặc tick "Đã thay món mới" khi bấm Sửa xong (id bản ghi = id báo hỏng).
+
+## Số lượng ga, chăn, gối, đệm
+- Trong tab **Buồng phòng**, nút **Số lượng ga, chăn, gối, đệm**: đang có, dùng tốt, hỏng chờ xử lý, loại bỏ và nhập mới theo tháng đang chọn, số cần có và số thiếu.
+- `linens/<id>` {name, need, order, off?}: loại đồ. Mặc định `LDEF`: Ga giường, Bọc chăn, Vỏ gối, Đệm, Topper.
+- `linlog/<id>` {lin, type, date, qty, room, reason, note, cost, ref?, exp?, by, created}. `type`: `count` kiểm kê, `in` nhập mới, `bad` báo hỏng, `fix` sửa được, `out` loại bỏ. `lin` = id loại đồ; `ref` = lần báo hỏng được xử lý; `exp` = khoản chi phí đi kèm.
+- Đang có = lần kiểm kê gần nhất + nhập − loại sau đó. Chưa kiểm kê thì hiện "Chưa nhập". Ghi lùi ngày trước lần kiểm kê chỉ vào nhật ký, không đổi số đang có.
+- Mọi vai trò có tab Buồng phòng đều báo hỏng được; chỉ quản lý nhập mới, loại bỏ, kiểm kê, sửa loại (ẩn trên giao diện).
