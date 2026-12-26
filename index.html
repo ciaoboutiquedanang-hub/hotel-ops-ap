@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vận hành khách sạn</title>
-<meta name="claude:search" content="Ứng dụng quản lý vận hành nội bộ cho một khách sạn nhỏ: nhập đặt phòng theo kênh bán (Booking.com, Agoda, Trip.com, khách lẻ) có trừ hoa hồng, nhập chi phí theo hạng mục, xem lãi lỗ tháng, công suất phòng, ADR và RevPAR. Có bảng tình trạng phòng, danh sách tài sản từng phòng kèm báo hỏng từng món, và lịch bảo trì định kỳ với cảnh báo quá hạn. Giao diện trắng đen với mảng màu đỏ cam, giống một phần mềm quản lý khách sạn (PMS) đơn giản.">
+<meta name="claude:search" content="Ứng dụng quản lý vận hành nội bộ cho một khách sạn nhỏ: nhập đặt phòng theo kênh bán (Booking.com, Agoda, Trip.com, khách lẻ) có trừ hoa hồng, nhập chi phí theo hạng mục, xem lãi lỗ tháng, công suất phòng, ADR và RevPAR. Có bảng tình trạng phòng, danh sách tài sản từng phòng kèm báo hỏng từng món, số lượng ga, chăn, gối, đệm, topper đang có, hỏng, loại bỏ và nhập mới, và lịch bảo trì định kỳ với cảnh báo quá hạn. Giao diện trắng đen với mảng màu đỏ cam, giống một phần mềm quản lý khách sạn (PMS) đơn giản.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -222,8 +222,8 @@ const ymLabel=ym=>'Tháng '+Number(ym.slice(5))+'/'+ym.slice(0,4);
 
 /* ---------- state ---------- */
 const DEF={hotel:'Vận hành khách sạn',elecPrice:3500,cleanAreas:['Giường','Nhà vệ sinh','Sàn','Ban công','Mini bar','Khu vực bếp'],minPhotos:5,inspectList:['Máy lạnh: giá đỡ, cục nóng','Máy lạnh: bảng điều khiển, remote','Máy lạnh: làm lạnh, không chảy nước','Tường: sơn, ẩm mốc, vết bẩn','Ban công: cây xanh','Thiết bị điện tử: TV, đèn, ổ cắm'],channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'expedia',name:'Expedia',pct:0},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Tiền điện','Tiền nước','Tiền wifi','Thuế VAT','Phí kế toán','Hoa hồng OTA','Tiền rác','Mua sắm: Amenity','Mua sắm: Đồ ăn sáng','Mua sắm khác','Giặt ủi','Bảo trì sửa chữa','Khác']};
-const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],guests:[],assets:[],swaps:[]};
-const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests','assets','swaps'];
+const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],guests:[],assets:[],swaps:[],linens:[],linlog:[]};
+const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests','assets','swaps','linens','linlog'];
 const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','tai-san','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','lich-phong','doanh-thu','buong-phong','bao-tri','tai-san']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri','tai-san']},maintenance:{label:'Bảo trì (kỹ thuật)',tabs:['bao-tri','tai-san','lich-phong']}};
 let U=null,me=null,whoReady=false;const names={};
 let asRole='';try{asRole=localStorage.getItem('ks_as')||''}catch(e){}
@@ -715,9 +715,105 @@ V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></sp
     ${can&&(arr.length||dep.length)?`<div class="banner">${arr.length?`<b>Chờ nhận phòng (${arr.length}):</b> ${arr.map(k=>`<a href="#" data-act="bkView" data-id="${esc(k.id)}">P.${esc(roomNo(k.room))} ${esc(k.guest||'')}</a>${dnum(k.checkin)<td?' <span class="err">(từ '+esc(fmtD(k.checkin))+')</span>':''}`).join(', ')}`:''}${arr.length&&dep.length?'<br>':''}${dep.length?`<b>Chờ trả phòng (${dep.length}):</b> ${dep.map(k=>`<a href="#" data-act="bkView" data-id="${esc(k.id)}">P.${esc(roomNo(k.room))} ${esc(k.guest||'')}</a>${dnum(k.checkout)<td?' <span class="err">(quá hạn từ '+esc(fmtD(k.checkout))+')</span>':''}`).join(', ')}`:''}</div>`:''}
     ${(()=>{const c=allConf();return c.length?`<div class="banner"><b class="err">Khách đặt trùng lúc phòng khóa để sửa, cần đổi phòng:</b><br>${confHtml(c)}</div>`:''})()}
     <div class="cal"><div class="cal-in">${head}${rows}${now}</div></div>`}};
-V['buong-phong']={shell:()=>`<div class="tools"><label style="display:flex;gap:8px;align-items:center"><span>Ngày dọn</span><input type="date" id="cDate"></label><button class="ghost sm" id="cToday">Hôm nay</button><span class="sp"></span><span id="cTools"></span></div><div id="body"></div>`,
-  init(){const i=$('#cDate');i.value=cDate;i.onchange=()=>{if(!i.value)return;cDate=i.value;subClean();schedule()};$('#cToday').onclick=()=>{cDate=today();i.value=cDate;subClean();schedule()}},
+/* ---------- số lượng ga, chăn, gối, đệm (trong tab Buồng phòng) ----------
+   linens/<id> = {name,need,order,off?}: loại đồ; loại mặc định LDEF chỉ có bản ghi khi đã sửa.
+   linlog/<id> = {lin,type,date,qty,room,reason,note,cost,ref?,exp?,by,created}, type:
+     count = kiểm kê (qty là tổng đếm được, gồm cả cái hỏng chưa xử lý), in = nhập mới, bad = báo hỏng (chờ xử lý),
+     fix / out = sửa được / loại bỏ; có ref thì xử lý một lần báo hỏng, không có ref là loại thẳng.
+   Đang có = lần kiểm kê gần nhất + nhập − loại sau đó. Dùng tốt = đang có − hỏng chờ xử lý. */
+const LDEF=['Ga giường','Bọc chăn','Vỏ gối','Đệm','Topper'].map((name,i)=>({id:['ga','boc-chan','vo-goi','dem','topper'][i],name,need:0,order:i}));
+const LRS=['Rách, thủng','Ố bẩn, giặt không sạch','Cũ, phai màu, xù lông','Xẹp, lún','Cháy, dính hóa chất','Mất, thiếu','Khác'],LLOST='Mất, thiếu';
+const LTY={count:'Kiểm kê',in:'Nhập mới',bad:'Báo hỏng',fix:'Đã sửa được',out:'Loại bỏ'};
+let hpTab='don';
+const linAll=()=>[...LDEF.map(d=>({...d,...(S.linens.find(x=>x.id===d.id)||{})})),...S.linens.filter(x=>!LDEF.some(d=>d.id===x.id))].sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(String(b.name),'vi'));
+const linItems=()=>linAll().filter(x=>!x.off);
+const linName=id=>linAll().find(x=>x.id===id)?.name||'Loại đã xóa';
+const linNew=(a,b)=>String(b.date).localeCompare(String(a.date))||(b.created||0)-(a.created||0);
+const linSum=L=>L.reduce((t,x)=>t+(+x.qty||0),0);
+const linLeft=b=>Math.max(0,(+b.qty||0)-linSum(S.linlog.filter(x=>x.ref===b.id)));
+const linOpen=id=>S.linlog.filter(x=>x.type==='bad'&&(!id||x.lin===id)&&linLeft(x)>0).sort(linNew);
+function linStat(id){
+  const L=S.linlog.filter(x=>x.lin===id),c=L.filter(x=>x.type==='count').sort(linNew)[0],after=L.filter(x=>c&&linNew(x,c)<0),bad=linOpen(id).reduce((t,x)=>t+linLeft(x),0);
+  const total=c?c.qty+linSum(after.filter(x=>x.type==='in'))-linSum(after.filter(x=>x.type==='out')):null;
+  return{L,c,bad,total,good:c?total-bad:null};
+}
+const linShort=it=>{const s=linStat(it.id);return it.need>0&&s.total!=null?Math.max(0,it.need-s.good):0};
+const linInt=v=>v>=1&&v%1===0;
+const linDate=v=>!v.date?'Chọn ngày.':v.date>today()?'Ngày này chưa tới.':'';
+const linAdd=d=>put('linlog',uid(),{room:'',reason:'',note:'',cost:0,...d,by:me?.id||'',created:Date.now()});
+const hpNav=()=>`<div class="tools"><button class="${hpTab==='don'?'pri':'ghost'}" data-act="hpTab" data-id="don">Dọn phòng</button><button class="${hpTab==='vai'?'pri':'ghost'}" data-act="hpTab" data-id="vai">Số lượng ga, chăn, gối, đệm</button></div>`;
+const linRow=(x,del)=>{const src=x.ref&&S.linlog.find(y=>y.id===x.ref),room=x.room||src?.room,rs=x.reason||src?.reason;
+  return`<li><span><b>${esc(LTY[x.type]||'')}</b> · ${esc(linName(x.lin))} · ${x.type==='count'?'đếm được ':x.type==='in'?'+':x.type==='out'?'−':''}${esc(x.qty)} cái${x.cost&&isMgr()?' · '+vnd(x.cost):''}<br><span class="note">${esc([fmtD(x.date),room?'P.'+roomNo(room):'',x.type==='fix'?'':rs,x.note,x.by?nameOf(x.by):''].filter(Boolean).join(' · '))}</span></span>${del&&isMgr()?`<button type="button" class="sm ghost danger" data-act="linDel" data-id="${esc(x.id)}">Xóa</button>`:''}</li>`};
+function linBody(){
+  const I=linItems().map(it=>({it,s:linStat(it.id),sh:linShort(it)})),mg=isMgr(),M=S.linlog.filter(x=>String(x.date).startsWith(month)),mon=(id,t)=>linSum(M.filter(x=>x.lin===id&&x.type===t)),ml=ymLabel(month).toLowerCase();
+  const open=linOpen(),none=I.filter(x=>x.s.total==null),tot=k=>I.reduce((t,x)=>t+(x.s[k]||0),0),need=I.filter(x=>x.sh>0),neg=I.filter(x=>x.s.good<0);
+  const kpi=(n,l,c)=>`<div class="kpi ${n&&c?c:''}"><b>${n}</b><span>${l}</span></div>`,nn=v=>v==null?'<span class="note">Chưa nhập</span>':nf.format(v),known=none.length<I.length;
+  return`<div class="tools"><button class="pri" data-act="linBad">Báo hỏng</button>${mg?`<button class="ghost" data-act="linIn">+ Nhập mới</button><button class="ghost" data-act="linOut">Loại bỏ</button><button class="ghost" data-act="linCount">Kiểm kê</button>`:''}</div>
+  ${none.length?`<div class="banner">Chưa có số lượng ban đầu của: ${none.map(x=>esc(x.it.name)).join(', ')}. ${mg?'Bấm "Kiểm kê" để nhập số đang có, app sẽ tự cộng trừ từ đó.':'Quản lý cần kiểm kê để nhập số đang có.'}</div>`:''}
+  ${neg.length?`<div class="banner">Số không khớp ở: ${neg.map(x=>esc(x.it.name)).join(', ')}. Cần kiểm kê lại.</div>`:''}
+  <div class="kpis">${kpi(known?nf.format(tot('total')):'—','cái đang có')}${kpi(known?nf.format(tot('good')):'—','cái dùng tốt')}${kpi(tot('bad'),'hỏng chờ xử lý','bad')}${kpi(I.reduce((t,x)=>t+mon(x.it.id,'out'),0),'loại bỏ '+ml)}${kpi(I.reduce((t,x)=>t+mon(x.it.id,'in'),0),'nhập mới '+ml)}${kpi(need.reduce((t,x)=>t+x.sh,0),'cần bổ sung','warn')}</div>
+  <h2>Số lượng từng loại</h2><p class="note" style="margin-top:-6px">Bấm tên để xem lịch sử, lý do hỏng và phòng hay hỏng.${mg?' Đặt "Số cần có" cho từng loại để app báo khi thiếu.':''}</p>
+  <div class="scroll" style="margin-bottom:14px"><table class="stack"><thead><tr><th>Loại</th><th class="n">Đang có</th><th class="n">Dùng tốt</th><th class="n">Hỏng chờ xử lý</th><th class="n">Loại bỏ ${esc(ml)}</th><th class="n">Nhập mới ${esc(ml)}</th><th class="n">Số cần có</th><th>Bổ sung</th></tr></thead><tbody>${I.map(({it,s,sh})=>`<tr><td><a href="#" data-act="linView" data-id="${esc(it.id)}"><b>${esc(it.name)}</b></a></td><td class="n"><b>${nn(s.total)}</b></td><td class="n">${nn(s.good)}</td><td class="n">${s.bad?`<b class="err">${s.bad}</b>`:0}</td><td class="n">${mon(it.id,'out')}</td><td class="n">${mon(it.id,'in')}</td><td class="n">${it.need>0?nf.format(it.need):mg?`<button class="sm ghost" data-act="linEdit" data-id="${esc(it.id)}">Đặt số</button>`:'<span class="note">Chưa đặt</span>'}</td><td>${sh?`<span class="tag red">Thiếu ${sh} cái</span>`:it.need>0&&s.total!=null?'<span class="tag ok">Đủ</span>':'<span class="note">—</span>'}</td></tr>`).join('')}</tbody></table></div>
+  ${mg?'<p style="margin:0 0 32px"><button class="ghost" data-act="linEdit">+ Thêm loại</button></p>':''}
+  <h2>Hỏng chờ xử lý${open.length?' ('+open.reduce((t,x)=>t+linLeft(x),0)+' cái)':''}</h2>
+  ${open.length?`<ul class="list" style="margin-bottom:32px">${open.map(x=>`<li style="align-items:center"><span><b>${esc(linName(x.lin))}</b> · ${linLeft(x)} cái · ${esc(x.reason)}<br><span class="note">${esc([x.room?'P.'+roomNo(x.room):'','báo '+fmtD(x.date)+' ('+ageTxt(x.date)+')',x.note,x.by?nameOf(x.by):''].filter(Boolean).join(' · '))}</span></span>${mg?`<span style="display:flex;gap:6px"><button class="sm ghost" data-act="linFix" data-id="${esc(x.id)}">${x.reason===LLOST?'Đã tìm thấy':'Đã sửa được'}</button><button class="sm pri" data-act="linOut" data-id="${esc(x.id)}">Loại bỏ</button></span>`:'<span class="tag ac">Chờ quản lý</span>'}</li>`).join('')}</ul>`:'<p class="note" style="margin-bottom:32px">Không có cái nào đang chờ xử lý.</p>'}
+  <h2>Nhật ký ${esc(ml)}</h2><ul class="list">${[...M].sort(linNew).map(x=>linRow(x,true)).join('')||'<li class="note">Chưa ghi gì trong tháng này. Đổi tháng ở góc trên để xem tháng khác.</li>'}</ul>`;
+}
+function linView(id){
+  const it=linAll().find(x=>x.id===id);if(!it)return;const s=linStat(id),top=dlg.open&&ctx?.kind==='lin'?dlg.scrollTop:0;ctx={kind:'lin',id,fields:[]};
+  /* mỗi cái hỏng chỉ đếm một lần: lần báo hỏng, cộng các lần loại thẳng */
+  const F=s.L.filter(x=>x.type==='bad'||(x.type==='out'&&!S.linlog.some(y=>y.id===x.ref))),by=k=>{const m={};for(const x of F){const q=+x.qty||0,g=k(x);if(g)m[g]=(m[g]||0)+q}return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,6)},R=by(x=>x.reason),P=by(x=>x.room&&roomNo(x.room)?'Phòng '+roomNo(x.room):''),bars=L=>L.map(([k,v])=>hb(k,v,L[0][1],v+' cái','k')).join('')||'<p class="note">Chưa có</p>',cost=s.L.reduce((t,x)=>t+(x.type==='in'?+x.cost||0:0),0);
+  form.innerHTML=`<h2>${esc(it.name)}</h2><p class="note">${s.total==null?'Chưa kiểm kê lần nào.':`Đang có <b>${s.total}</b> · dùng tốt <b>${s.good}</b> · hỏng chờ xử lý <b>${s.bad}</b>. Kiểm kê gần nhất ${esc(fmtD(s.c.date))}: ${s.c.qty} cái.`}<br>Từ trước đến nay: loại bỏ ${linSum(s.L.filter(x=>x.type==='out'))} · sửa được ${linSum(s.L.filter(x=>x.type==='fix'))} · nhập mới ${linSum(s.L.filter(x=>x.type==='in'))}${isMgr()&&cost?' ('+vnd(cost)+')':''}</p>
+  <h3 style="margin-top:16px">Lý do hỏng, loại</h3>${bars(R)}<h3 style="margin-top:16px">Phòng hay hỏng</h3>${bars(P)}
+  <h3 style="margin-top:16px">Lịch sử</h3><ul class="list">${[...s.L].sort(linNew).map(x=>linRow(x,true)).join('')||'<li class="note">Chưa ghi gì</li>'}</ul>
+  <div class="acts">${isMgr()?`<button type="button" class="ghost" data-act="linEdit" data-id="${esc(id)}">Sửa tên, số cần có</button>`:''}<span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button></div>`;
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=top;
+}
+const linSel=()=>({k:'lin',label:'Loại',type:'select',options:linItems().map(x=>[x.id,x.name])});
+const linRoom=()=>({k:'room',label:'Phòng (nếu biết)',type:'select',options:[['','— Không rõ / kho —'],...roomsSorted().map(r=>[r.id,'Phòng '+r.no])]});
+const linHave=v=>{const s=linStat(v.lin);return s.total==null?'':`${esc(linName(v.lin))}: đang có <b>${s.total}</b>, dùng tốt <b>${s.good}</b>, hỏng chờ xử lý <b>${s.bad}</b>.`};
+/* ngày trước lần kiểm kê gần nhất: chỉ vào nhật ký, vì số đếm đã phản ánh rồi */
+const linOld=v=>{const c=linStat(v.lin).c;return!!c&&v.date<c.date};
+const linOldTxt=v=>linOld(v)?'<br>Ngày này trước lần kiểm kê gần nhất nên chỉ ghi vào nhật ký, không đổi số đang có.':'';
+function linBadForm(){if(!aReady())return;
+  openForm({title:'Báo hỏng ga, chăn, gối, đệm',intro:'Cái hỏng sẽ nằm ở "Hỏng chờ xử lý" cho đến khi quản lý ghi đã sửa được hoặc loại bỏ.',ok:'Gửi báo hỏng',fields:[linSel(),{k:'qty',label:'Số cái hỏng',type:'number',value:1},{k:'reason',label:'Bị gì?',type:'select',options:LRS},linRoom(),{k:'date',label:'Ngày phát hiện',type:'date',value:today()},{k:'note',label:'Ghi chú',value:'',wide:1,ph:'vd: rách góc, khách làm đổ cà phê'}],
+    preview:linHave,validate:v=>{const s=linStat(v.lin);return linDate(v)||(!linInt(v.qty)?'Số cái phải là số nguyên từ 1.':s.total!=null&&v.qty>s.good?'Chỉ còn '+s.good+' cái dùng tốt. Kiểm kê lại nếu số này sai.':'')},
+    onSave:v=>linAdd({...v,type:'bad'}).then(()=>toast('Đã báo hỏng '+v.qty+' '+linName(v.lin).toLowerCase()))})}
+function linOutForm(ref){if(!isMgr()||!aReady())return;const b=ref&&S.linlog.find(x=>x.id===ref),left=b?linLeft(b):0;if(ref&&!left)return;
+  openForm({title:'Loại bỏ'+(b?': '+linName(b.lin):''),intro:b?esc([b.reason,b.room?'phòng '+roomNo(b.room):'','còn '+left+' cái chờ xử lý'].filter(Boolean).join(' · ')):'Dùng khi loại thẳng cái đang tính là dùng tốt. Cái đã báo hỏng thì bấm Loại bỏ ở danh sách chờ xử lý.',ok:'Loại bỏ',fields:[...(b?[]:[linSel()]),{k:'qty',label:'Số cái loại bỏ',type:'number',value:b?left:1},{k:'date',label:'Ngày loại',type:'date',value:today()},...(b?[]:[{k:'reason',label:'Lý do',type:'select',options:LRS},linRoom()]),{k:'note',label:'Ghi chú',value:'',wide:1}],
+    preview:v=>{const w={...v,lin:b?b.lin:v.lin};return linHave(w)+linOldTxt(w)},
+    validate:v=>{const w={...v,lin:b?b.lin:v.lin},s=linStat(w.lin);return linDate(v)||(!linInt(v.qty)?'Số cái phải là số nguyên từ 1.':b&&v.qty>left?'Lần báo hỏng này chỉ còn '+left+' cái.':!b&&s.total!=null&&!linOld(w)&&v.qty>s.good?'Chỉ còn '+s.good+' cái dùng tốt.':'')},
+    onSave:v=>linAdd({...v,type:'out',...(b?{lin:b.lin,ref:b.id,room:b.room||'',reason:b.reason||''}:{})}).then(()=>toast('Đã loại bỏ '+v.qty+' '+linName(b?b.lin:v.lin).toLowerCase()))})}
+function linFixForm(ref){const b=S.linlog.find(x=>x.id===ref),left=b?linLeft(b):0;if(!left||!isMgr())return;
+  openForm({title:(b.reason===LLOST?'Đã tìm thấy: ':'Đã sửa được: ')+linName(b.lin),intro:'Số này quay lại "dùng tốt".',ok:'Ghi nhận',fields:[{k:'qty',label:'Số cái',type:'number',value:left},{k:'date',label:'Ngày',type:'date',value:today()},{k:'note',label:'Ghi chú',value:'',wide:1,ph:'vd: đã may lại, giặt tẩy sạch'}],
+    validate:v=>linDate(v)||(!linInt(v.qty)||v.qty>left?'Số cái từ 1 đến '+left+'.':''),
+    onSave:v=>linAdd({...v,type:'fix',lin:b.lin,ref:b.id,room:b.room||''}).then(()=>toast('Đã ghi nhận'))})}
+function linInForm(){if(!isMgr()||!aReady())return;const cat=cfg().cats.find(c=>/mua sắm khác/i.test(c))||'Khác';
+  openForm({title:'Nhập mới',ok:'Lưu',fields:[linSel(),{k:'qty',label:'Số cái nhập thêm',type:'number',value:''},{k:'date',label:'Ngày nhập',type:'date',value:today()},{k:'cost',label:'Tổng tiền (nếu có)',type:'money',value:''},{k:'note',label:'Nơi mua, ghi chú',value:'',wide:1},{k:'toExp',label:'Ghi số tiền này vào mục Chi phí ('+cat+')',type:'check',value:true,wide:1}],
+    preview:v=>linHave(v)+(v.qty>0&&v.cost>0?'<br>Trung bình '+vnd(v.cost/v.qty)+'/cái.':'')+linOldTxt(v),
+    validate:v=>linDate(v)||(!linInt(v.qty)?'Số cái phải là số nguyên từ 1.':''),
+    onSave:async v=>{const{toExp,...d}=v,exp=toExp&&v.cost>0?uid():'';await linAdd({...d,type:'in',...(exp?{exp}:{})});
+      if(exp)await put('expenses',exp,{date:v.date,cat,amount:v.cost,desc:'Mua '+v.qty+' '+linName(v.lin).toLowerCase()+(v.note?' · '+v.note:''),pay:'Chuyển khoản',created:Date.now()});
+      toast('Đã nhập thêm '+v.qty+' '+linName(v.lin).toLowerCase()+(exp?' và ghi chi phí':''))}})}
+function linCountForm(){if(!isMgr()||!aReady())return;const I=linItems();
+  openForm({title:'Kiểm kê số lượng đang có',intro:'Đếm tất cả: trong phòng, trong kho, đang giặt, và cả cái hỏng chưa loại bỏ. Loại nào chưa đếm thì để trống.',ok:'Lưu số đếm',fields:[{k:'date',label:'Ngày kiểm kê',type:'date',value:today(),wide:1},...I.map((it,i)=>{const s=linStat(it.id);return{k:'n_'+i,label:it.name+(s.total==null?'':' (app đang tính '+s.total+')'),value:'',ph:'để trống nếu chưa đếm'}}),{k:'note',label:'Ghi chú',value:'',wide:1}],
+    preview:v=>I.map((it,i)=>{const s=linStat(it.id),t=v['n_'+i];if(!/^\d+$/.test(t)||s.total==null)return'';const d=+t-s.total;return d?`${esc(it.name)}: lệch <b class="${d<0?'err':''}">${d>0?'+':'−'}${Math.abs(d)}</b> so với app`:''}).filter(Boolean).join('<br>'),
+    validate:v=>{const f=I.map((it,i)=>({it,t:v['n_'+i]})).filter(x=>x.t!=='');if(linDate(v))return linDate(v);if(!f.length)return'Nhập số đếm cho ít nhất một loại.';
+      for(const{it,t}of f){if(!/^\d+$/.test(t))return it.name+': nhập số nguyên, không có dấu chấm.';const s=linStat(it.id);
+        if(linOpen(it.id).some(x=>x.reason===LLOST))return it.name+': còn cái báo mất chưa xử lý. Ghi "Đã tìm thấy" hoặc "Loại bỏ" trước rồi mới kiểm kê.';
+        if(+t<s.bad)return it.name+': đang có '+s.bad+' cái hỏng chờ xử lý, số đếm phải gồm cả những cái đó.'}return''},
+    onSave:async v=>{let n=0;for(let i=0;i<I.length;i++)if(v['n_'+i]!==''){await linAdd({lin:I[i].id,type:'count',date:v.date,qty:+v['n_'+i],note:v.note});n++}toast('Đã lưu số đếm '+n+' loại')}})}
+function linEditForm(id){if(!isMgr()||!aReady())return;const it=id&&linAll().find(x=>x.id===id),isNew=!it,x=it||{name:'',need:0,order:linAll().length};
+  openForm({title:isNew?'Thêm loại':'Sửa: '+x.name,intro:'Nếu có nhiều cỡ, thêm mỗi cỡ một loại, ví dụ "Ga giường 1m8".',fields:[{k:'name',label:'Tên loại',value:x.name},{k:'need',label:'Số cần có (cái dùng tốt)',type:'number',value:x.need||'',ph:'để trống nếu chưa đặt'}],
+    validate:v=>!v.name?'Nhập tên loại.':linItems().some(y=>y.id!==id&&y.name.toLowerCase()===v.name.toLowerCase())?'Đã có loại này.':v.need&&!linInt(v.need)?'Số cần có phải là số nguyên.':'',
+    onSave:v=>put('linens',x.id||uid(),{...x,...v}).then(()=>toast('Đã lưu '+v.name)),
+    onDelete:isNew?null:()=>put('linens',x.id,{...x,off:true}).then(()=>toast('Đã xóa loại '+x.name+' (lịch sử vẫn giữ)',()=>put('linens',x.id,{...x,off:false})))})}
+function linDel(id){const x=S.linlog.find(y=>y.id===id);if(!x||!isMgr())return;if(S.linlog.some(y=>y.ref===id)){toast('Lần báo hỏng này đã được xử lý. Xóa dòng "Đã sửa được" hoặc "Loại bỏ" của nó trước.');return}
+  del('linlog',id).then(()=>toast('Đã xóa dòng này'+(x.exp?'. Khoản tiền vẫn còn trong mục Chi phí':''),()=>put('linlog',id,x).then(()=>toast('Đã khôi phục'))))}
+V['buong-phong']={shell:()=>hpNav()+(hpTab==='vai'?'<div id="body"></div>':`<div class="tools"><label style="display:flex;gap:8px;align-items:center"><span>Ngày dọn</span><input type="date" id="cDate"></label><button class="ghost sm" id="cToday">Hôm nay</button><span class="sp"></span><span id="cTools"></span></div><div id="body"></div>`),
+  init(){const i=$('#cDate');if(!i)return;i.value=cDate;i.onchange=()=>{if(!i.value)return;cDate=i.value;subClean();schedule()};$('#cToday').onclick=()=>{cDate=today();i.value=cDate;subClean();schedule()}},
   body(){
+    if(hpTab==='vai')return linBody();
     const ct=$('#cTools');if(ct)ct.innerHTML=canAssign()?`<button class="pri" data-act="cOut">+ Giao các phòng trả hôm đó</button>`:'';
     const rs=roomsSorted(),c=cfg(),mp=+c.minPhotos||5;if(!rs.length)return'<div class="empty">Chưa có danh sách phòng.</div>';
     const n={todo:0,doing:0,done:0,ok:0};S.cleaning.forEach(x=>n[x.status]!=null&&n[x.status]++);
@@ -784,7 +880,7 @@ function openForm(o){
 }
 form.addEventListener('input',e=>{const m=/^ckn_(\d+)$/.exec(e.target.name||'');if(m&&e.target.value.trim()){const r=form.querySelector(`input[name=ck_${m[1]}][value=bad]`);if(r)r.checked=true}upd()});
 form.addEventListener('change',e=>{ctx?.onChange?.(e,form);oooShow();upd()});
-form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind==='room'||ctx.kind==='clean'||ctx.kind==='bk'||ctx.kind==='doc'||ctx.kind==='iss'||ctx.kind==='asset')return;const v=vals(),err=ctx.validate?.(v);if(err){const pv=$('#pv');pv.innerHTML='<b class="err">'+esc(err)+'</b>';pv.hidden=false;return}const c=ctx;dlg.close();try{await c.onSave(v)}catch(x){console.error(x)}});
+form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind==='room'||ctx.kind==='clean'||ctx.kind==='bk'||ctx.kind==='doc'||ctx.kind==='iss'||ctx.kind==='asset'||ctx.kind==='lin')return;const v=vals(),err=ctx.validate?.(v);if(err){const pv=$('#pv');pv.innerHTML='<b class="err">'+esc(err)+'</b>';pv.hidden=false;return}const c=ctx;dlg.close();try{await c.onSave(v)}catch(x){console.error(x)}});
 form.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();A[a.dataset.act]?.(a.dataset.id,a);return}const d=e.target.closest('[data-d]')?.dataset.d;if(d==='cancel')dlg.close();if(d==='del'){const c=ctx;dlg.close();c.onDelete()}});
 
 /* ---------- forms ---------- */
@@ -1585,6 +1681,7 @@ function render(){
   if(dlg.open&&ctx?.kind==='room')roomView(ctx.rid);
   if(dlg.open&&ctx?.kind==='bk')bkView(ctx.id);
   if(dlg.open&&ctx?.kind==='asset')assetView(ctx.rid);
+  if(dlg.open&&ctx?.kind==='lin')linView(ctx.id);
   if(dlg.open&&ctx?.kind==='iss'&&!busy)issueView(ctx.id);
   issueAlerts();
   if(dlg.open&&ctx?.kind==='clean'&&!busy)cleanView(ctx.rid);
@@ -1604,6 +1701,7 @@ const A={
   apAllB:()=>approve('bookings',S.pb.filter(k=>!dupB(k)&&k.room).map(k=>k.id)),apAllE:()=>approve('expenses',S.pe.filter(e=>!dupE(e)).map(e=>e.id)),
   rjAllB:()=>rejectMany('bookings',S.pb.map(k=>k.id)),rjAllE:()=>rejectMany('expenses',S.pe.map(e=>e.id)),
   room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,issWait:issueWait,issView:issueView,askIn:askInForm,askYes:id=>askAnsForm(id,true),askNo:id=>askAnsForm(id,false),apprYes:id=>apprAnsForm(id,true),apprNo:id=>apprAnsForm(id,false),done:doneForm,bulkM:bulkForm,insp:inspectForm,asset:assetView,asBad:x=>{const[a,b]=x.split('|');assetBadForm(a,b)},asEdit:x=>{const[a,b]=x.split('|');assetForm(a,b)},asAdd:id=>assetForm(id),asSwap:x=>{const[a,b]=x.split('|');swapForm(a,b)},asHist:x=>{const[a,b]=x.split('|');assetHist(a,b)},swDel:id=>{const w=S.swaps.find(y=>y.id===id);if(!w||!isMgr())return;del('swaps',id).then(()=>{assetHist(w.room,w.asset);toast('Đã xóa lần thay này',()=>put('swaps',id,w).then(()=>{toast('Đã khôi phục');if(dlg.open)assetView(w.room)}))})},
+  hpTab:t=>{hpTab=t;route='';schedule()},linBad:()=>linBadForm(),linOut:id=>linOutForm(id),linFix:linFixForm,linIn:()=>linInForm(),linCount:()=>linCountForm(),linEdit:id=>linEditForm(id),linView,linDel,
   askAccess:()=>me?.id&&db.collection('requests').doc(me.id).set({date:today()}).then(()=>toast('Đã gửi yêu cầu'),e=>toast('Không gửi được: '+(e?.message||e?.code))),
   denyReq:id=>del('requests',id),
   grant:id=>{const cur=S.staff.find(x=>x.id===id);openForm({title:'Vai trò của '+nameOf(id),fields:[{k:'role',label:'Vai trò',type:'select',options:[['reception','Lễ tân'],['housekeeping','Buồng phòng'],['maintenance','Bảo trì (kỹ thuật)'],['manager','Quản lý (toàn quyền)'],['none','Thu hồi quyền']],value:cur?.role||'reception'}],
@@ -1643,7 +1741,7 @@ const A={
   editRoom:id=>roomForm(S.rooms.find(x=>x.id===id)),ch:id=>channelForm(id),cat:i=>catForm(i),mitem:id=>mitemForm(id),
   rvTab:t=>setRv(t),chBk:ch=>{const s=$('#fCh');if(s)s.value=ch;$('#fQ').value='';setRv('don');scrollTo(0,0)},bkClear:()=>{$('#fCh').value='';$('#fQ').value='';schedule()},
   goMonth:m=>{A.bkClear();setRv('don');setMonth(m);scrollTo(0,0)},
-  backup:()=>saveFile('sao-luu-khach-san-'+today()+'.json',JSON.stringify({exported:new Date().toISOString(),config:S.config,rooms:S.rooms,bookings:S.bookings,expenses:S.expenses,pendingBookings:S.pb,pendingExpenses:S.pe,mitems:S.mitems,mlog:S.mlog,issues:S.issues,assets:S.assets,swaps:S.swaps},null,1))
+  backup:()=>saveFile('sao-luu-khach-san-'+today()+'.json',JSON.stringify({exported:new Date().toISOString(),config:S.config,rooms:S.rooms,bookings:S.bookings,expenses:S.expenses,pendingBookings:S.pb,pendingExpenses:S.pe,mitems:S.mitems,mlog:S.mlog,issues:S.issues,assets:S.assets,swaps:S.swaps,linens:S.linens,linlog:S.linlog},null,1))
 };
 let drag=null;
 function calPaint(){document.querySelectorAll('.cal-c.sel').forEach(c=>c.classList.remove('sel'));const h=$('#calHint');if(!drag)return;
