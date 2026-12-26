@@ -55,5 +55,6 @@
 ## Tài sản từng phòng
 - Tab **Tài sản** (mọi vai trò): số món đang theo dõi, món đang hỏng, ô từng phòng, bảng theo loại tài sản. Bấm vào phòng để xem từng món và **Báo hỏng**. Chỉ quản lý thêm / sửa / xóa món, cho một phòng hoặc tất cả các phòng.
 - Lưu ở `assets/<roomId>` {items:[{id, name, area, qty, cat, note}]}; phòng chưa có bản ghi dùng danh sách mặc định `ADEF`. Cùng một món ở các phòng có cùng `id`.
-- Tình trạng không lưu riêng: món đang hỏng là món có `issues` chưa xong với `issues.asset` = id món. Sửa xong trong Bảo trì thì món tự về "Tốt".
+- Tình trạng không lưu riêng: món đang hỏng là món có `issues` chưa xong với `issues.asset` = id món. Sửa xong trong Bảo trì thì món tự về "Dùng tốt".
 - Phiếu Kiểm tra phòng định kỳ gồm cả danh sách tài sản của phòng (bỏ qua món đã báo hỏng, để không ghi trùng).
+- Số lần thay thế: mỗi lần thay là một bản ghi `swaps/<id>` {room, asset, date, qty, cost, note, by, issue?}. Ghi bằng nút **Thay mới**, hoặc tick "Đã thay món mới" khi bấm Sửa xong (id bản ghi = id báo hỏng).
