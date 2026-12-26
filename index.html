@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vận hành khách sạn</title>
-<meta name="claude:search" content="Ứng dụng quản lý vận hành nội bộ cho một khách sạn nhỏ: nhập đặt phòng theo kênh bán (Booking.com, Agoda, Trip.com, khách lẻ) có trừ hoa hồng, nhập chi phí theo hạng mục, xem lãi lỗ tháng, công suất phòng, ADR và RevPAR. Có bảng tình trạng phòng và lịch bảo trì định kỳ với cảnh báo quá hạn. Giao diện trắng đen với mảng màu đỏ cam, giống một phần mềm quản lý khách sạn (PMS) đơn giản.">
+<meta name="claude:search" content="Ứng dụng quản lý vận hành nội bộ cho một khách sạn nhỏ: nhập đặt phòng theo kênh bán (Booking.com, Agoda, Trip.com, khách lẻ) có trừ hoa hồng, nhập chi phí theo hạng mục, xem lãi lỗ tháng, công suất phòng, ADR và RevPAR. Có bảng tình trạng phòng, danh sách tài sản từng phòng kèm báo hỏng từng món, và lịch bảo trì định kỳ với cảnh báo quá hạn. Giao diện trắng đen với mảng màu đỏ cam, giống một phần mềm quản lý khách sạn (PMS) đơn giản.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -193,7 +193,7 @@ dialog form{padding:22px}
     <button id="install" hidden>Cài làm ứng dụng</button>
   </div>
   <nav class="wrap tabs scroll" id="tabs">
-    <a href="#tong-quan">Tổng quan</a><a href="#hom-nay">Hôm nay</a><a href="#lich-phong">Lịch phòng</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#cai-dat">Cài đặt</a>
+    <a href="#tong-quan">Tổng quan</a><a href="#hom-nay">Hôm nay</a><a href="#lich-phong">Lịch phòng</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#tai-san">Tài sản</a><a href="#cai-dat">Cài đặt</a>
   </nav>
 </header>
 <main class="wrap" id="view"><p>Đang tải…</p></main>
@@ -222,9 +222,9 @@ const ymLabel=ym=>'Tháng '+Number(ym.slice(5))+'/'+ym.slice(0,4);
 
 /* ---------- state ---------- */
 const DEF={hotel:'Vận hành khách sạn',elecPrice:3500,cleanAreas:['Giường','Nhà vệ sinh','Sàn','Ban công','Mini bar','Khu vực bếp'],minPhotos:5,inspectList:['Máy lạnh: giá đỡ, cục nóng','Máy lạnh: bảng điều khiển, remote','Máy lạnh: làm lạnh, không chảy nước','Tường: sơn, ẩm mốc, vết bẩn','Ban công: cây xanh','Thiết bị điện tử: TV, đèn, ổ cắm'],channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'expedia',name:'Expedia',pct:0},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Tiền điện','Tiền nước','Tiền wifi','Thuế VAT','Phí kế toán','Hoa hồng OTA','Tiền rác','Mua sắm: Amenity','Mua sắm: Đồ ăn sáng','Mua sắm khác','Giặt ủi','Bảo trì sửa chữa','Khác']};
-const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],guests:[]};
-const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests'];
-const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','lich-phong','doanh-thu','buong-phong','bao-tri']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri']},maintenance:{label:'Bảo trì (kỹ thuật)',tabs:['bao-tri','lich-phong']}};
+const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],guests:[],assets:[]};
+const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests','assets'];
+const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','tai-san','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','lich-phong','doanh-thu','buong-phong','bao-tri','tai-san']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri','tai-san']},maintenance:{label:'Bảo trì (kỹ thuật)',tabs:['bao-tri','tai-san','lich-phong']}};
 let U=null,me=null,whoReady=false;const names={};
 let asRole='';try{asRole=localStorage.getItem('ks_as')||''}catch(e){}
 const role=()=>{if(!whoReady)return null;if(!U||me?.isOwner)return ROLES[asRole]?asRole:'manager';const st=S.staff.find(x=>x.id===me?.id);return ROLES[st?.role]?st.role:null};
@@ -279,7 +279,10 @@ function removeUndo(col,item,msg){del(col,item.id).then(()=>toast(msg,()=>put(co
 const saveCfg=patch=>put('config','main',{...cfg(),...patch});
 
 let tt;
-function toast(msg,undo){const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button id="undo">Hoàn tác</button>':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?9000:3500);if(undo)$('#undo').onclick=()=>{t.hidden=true;undo()}}
+function toast(msg,undo){const t=$('#toast');t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button id="undo">Hoàn tác</button>':'');t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,undo?9000:3500);if(undo)$('#undo').onclick=()=>{t.hidden=true;undo()};placeToast()}
+/* Hộp thoại đang mở che mất thông báo, nên đưa thông báo vào trong hộp thoại */
+function placeToast(){const t=$('#toast'),d=$('#dlg'),h=d.open?d:document.body;if(t.parentNode!==h)h.appendChild(t)}
+$('#dlg').addEventListener('close',placeToast);
 
 /* ---------- calculations ---------- */
 function stats(ym){
@@ -553,6 +556,68 @@ V['bao-tri']={shell:()=>`<div class="tools"><button class="pri" data-act="issNew
       <div><h4>Loại hỏng hay gặp</h4>${Object.entries(st.byC).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>hb(k,v,cmax,v+' lần')).join('')||'<p class="note">Chưa có</p>'}</div>
       <div><h4>Hỏng lặp lại (nên thay mới)</h4><ul class="list">${st.rep.map(L=>`<li><span><b>${esc(placeOf(L[0]))} · ${esc(L[0].cat||guessCat(L[0].title))}</b>: ${L.length} lần<br><span class="note">${L.map(i=>esc(fmtD(i.reported))+' '+esc(i.title)).join('; ')}</span></span></li>`).join('')||'<li class="note">Chưa có</li>'}</ul></div></div>`)}`}};
 
+/* ---------- tài sản từng phòng ----------
+   assets/<roomId> = {items:[{id,name,area,qty,cat,note}]}. Tình trạng không lưu riêng: món đang hỏng là món có issue mở với issue.asset = id. */
+const AAREA=['Bếp và bàn ăn','Phòng tắm','Phòng ngủ và bàn làm việc'];
+const ACAT='Thiết bị bếp, đồ dùng',AWAT='Nước, vòi, bồn cầu',AELE='Điện, đèn, ổ cắm',AFUR='Nội thất, giường, tủ';
+const ADEF=[['ban-ghe-an','Bộ bàn ghế ăn',0,1,AFUR],['lo-vi-song','Lò vi sóng',0,1,ACAT],['bep','Bếp',0,1,ACAT],['hut-mui','Máy hút mùi',0,1,ACAT],['may-say','Máy sấy',0,1,ACAT],['am-sieu-toc','Ấm siêu tốc',0,1,ACAT],
+  ['dau-goi','Chai dầu gội đầu',1,1,ACAT],['sua-tam','Chai sữa tắm',1,1,ACAT],['nuoc-rua-tay','Chai nước rửa tay',1,1,ACAT],['say-toc','Máy sấy tóc',1,1,ACAT],['voi-sen','Vòi sen',1,1,AWAT],['sen-tam','Sen tắm',1,1,AWAT],['guong','Gương bồn rửa mặt',1,1,AFUR],['chau-rua','Chậu rửa tay',1,1,AWAT],
+  ['ban-lam-viec','Bàn làm việc',2,1,AFUR],['ghe-lam-viec','Ghế bàn làm việc',2,1,AFUR],['den-dau-giuong','Đèn đầu giường',2,2,AELE],['quat-tran','Quạt trần',2,1,AELE]].map(([id,name,a,qty,cat])=>({id,name,area:AAREA[a],qty,cat}));
+const assetsOf=rid=>S.assets.find(x=>x.id===rid)?.items||ADEF;
+const aLabel=a=>a.name+(a.qty>1?' ('+a.qty+' cái)':'');
+const assetIss=(rid,aid)=>openIssues(rid).find(i=>i.asset===aid);
+const badAssets=rid=>assetsOf(rid).filter(a=>assetIss(rid,a.id));
+const areasOf=L=>[...new Set([...AAREA,...L.map(a=>a.area)])].filter(x=>L.some(a=>a.area===x));
+const putAssets=(rid,items)=>put('assets',rid,{...(S.assets.find(x=>x.id===rid)||{}),items,at:Date.now(),by:me?.id||''});
+const aReady=()=>live||(toast('Dữ liệu đang tải, thử lại sau vài giây.'),false);
+async function assetIssue(rid,a,o){const nid=uid();markMine(nid);await put('issues',nid,{room:rid,asset:a.id,cat:a.cat||guessCat(a.name),priority:'normal',where:a.area,note:'',complaint:false,status:'open',reported:today(),started:'',due:'',fixed:'',cost:0,ooo:false,oooFrom:'',oooTo:'',photos:[],by:me?.id||'',byRole:role()||'',created:Date.now(),...o});return nid}
+const issTag=i=>`<span class="tag ${i.status==='open'?'red':'ac'}">${esc(i.status==='wait'?i.waitWhy||IST.wait:i.status==='open'?'Đã báo hỏng':IST[i.status]||'')}</span>`;
+V['tai-san']={shell:()=>'<div id="body"></div>',body(){
+  const rs=roomsSorted();if(!rs.length)return'<div class="empty">Chưa có danh sách phòng.</div>';
+  const bad=rs.flatMap(r=>badAssets(r.id).map(a=>({r,a,i:assetIss(r.id,a.id)}))).sort((x,y)=>issSort(x.i,y.i)),tot=rs.reduce((t,r)=>t+assetsOf(r.id).length,0),nr=new Set(bad.map(x=>x.r.id)).size,by={};
+  for(const r of rs)for(const a of assetsOf(r.id)){const g=by[a.id]||(by[a.id]={a,n:0,q:0,bad:[]});g.n++;g.q+=+a.qty||1;if(assetIss(r.id,a.id))g.bad.push(r)}
+  const G=Object.values(by),kpi=(n,l,c)=>`<div class="kpi ${n&&c?c:''}"><b>${n}</b><span>${l}</span></div>`;
+  return`<div class="kpis">${kpi(tot,'món đang theo dõi')}${kpi(bad.length,'món đang có vấn đề','bad')}${kpi(nr,'phòng có món hỏng','bad')}</div>
+  ${bad.length?`<h2>Đang có vấn đề</h2><ul class="list" style="margin-bottom:32px">${bad.map(({r,a,i})=>`<li><span><b>P.${esc(r.no)}</b> · <a href="#" data-act="issView" data-id="${esc(i.id)}"><b>${esc(i.title)}</b></a><br><span class="note">${esc(a.area)} · báo ngày ${esc(fmtD(i.reported))} (${esc(ageTxt(i.reported))})</span></span>${issTag(i)}</li>`).join('')}</ul>`:''}
+  <h2>Tài sản từng phòng</h2><p class="note" style="margin-top:-6px">Bấm vào phòng để xem từng món và báo hỏng. Sửa xong trong tab Bảo trì thì món đó tự về "Tốt".</p>
+  <div class="rooms sm-g">${rs.map(r=>{const b=badAssets(r.id);return`<button class="room sm-t ${b.length?'repair':'ok'}" data-act="asset" data-id="${esc(r.id)}"><b>${esc(r.no)}</b><em>${b.length?b.length+' món hỏng':'Tốt'}</em><small>${b.length?esc(b.map(a=>a.name).join(', ')):assetsOf(r.id).length+' món'}</small></button>`}).join('')}</div>
+  <h2>Theo từng loại tài sản</h2><div class="scroll"><table class="stack"><thead><tr><th>Tài sản</th><th>Khu vực</th><th class="n">Số phòng có</th><th class="n">Tổng số lượng</th><th>Phòng đang hỏng</th></tr></thead><tbody>${areasOf(G.map(g=>g.a)).flatMap(x=>G.filter(g=>g.a.area===x)).map(g=>`<tr><td><b>${esc(g.a.name)}</b></td><td>${esc(g.a.area)}</td><td class="n">${g.n}</td><td class="n">${g.q}</td><td>${g.bad.length?g.bad.map(r=>`<a href="#" class="err" data-act="asset" data-id="${esc(r.id)}">${esc(r.no)}</a>`).join(', '):'<span class="note">Không có</span>'}</td></tr>`).join('')}</tbody></table></div>`}};
+function assetView(rid){
+  const r=S.rooms.find(x=>x.id===rid);if(!r)return;ctx={kind:'asset',rid,fields:[]};
+  const L=assetsOf(rid),b=badAssets(rid),key=a=>esc(rid+'|'+a.id),nFix=a=>S.issues.filter(i=>i.room===rid&&i.asset===a.id&&i.status==='done').length,top=dlg.open?dlg.scrollTop:0;
+  form.innerHTML=`<h2>Tài sản phòng ${esc(r.no)}${r.type?' · '+esc(r.type):''}</h2><p class="note">${L.length} món · ${b.length?'<b class="err">'+b.length+' món đang có vấn đề</b>':'tất cả đang tốt'}</p>
+  ${areasOf(L).map(x=>`<h3 style="margin:18px 0 0">${esc(x)}</h3><ul class="list">${L.filter(a=>a.area===x).map(a=>{const i=assetIss(rid,a.id),n=nFix(a);return`<li style="align-items:center;flex-wrap:nowrap"><span><b>${esc(a.name)}</b>${a.qty>1?' × '+esc(a.qty):''}${i?`<br><a href="#" data-act="issView" data-id="${esc(i.id)}">${esc(i.title)}</a>`:''}${a.note||n?`<br><span class="note">${esc([a.note,n?'đã sửa '+n+' lần':''].filter(Boolean).join(' · '))}</span>`:''}</span><span style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;flex:none;max-width:60%">${i?issTag(i):`<span class="tag ok">Tốt</span><button type="button" class="sm ghost" data-act="asBad" data-id="${key(a)}">Báo hỏng</button>`}${isMgr()?`<button type="button" class="sm ghost" data-act="asEdit" data-id="${key(a)}">Sửa</button>`:''}</span></li>`}).join('')}</ul>`).join('')||'<p class="empty">Phòng này chưa có tài sản nào.</p>'}
+  <div class="acts">${isMgr()?`<button type="button" class="ghost" data-act="asAdd" data-id="${esc(rid)}">+ Thêm tài sản</button>`:''}<button type="button" class="ghost" data-act="insp" data-id="${esc(rid)}">Kiểm tra cả phòng</button><span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button></div>`;
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=top;
+}
+function assetBadForm(rid,aid){
+  const a=assetsOf(rid).find(x=>x.id===aid);if(!a||!aReady())return;let files=[];
+  openForm({title:'Báo hỏng: '+a.name+' · phòng '+roomNo(rid),intro:'Bộ phận bảo trì sẽ thấy ngay trong tab Bảo trì.',ok:'Gửi báo hỏng',fields:[
+    {k:'what',label:'Bị gì?',type:'select',options:['Hỏng, không dùng được','Dùng được nhưng yếu / lỗi','Bể, nứt, trầy','Bẩn, cần vệ sinh','Mất, thiếu','Hết, cần thay mới']},
+    {k:'priority',label:'Mức độ',type:'select',options:Object.entries(PRI),value:'normal'},
+    {k:'note',label:'Mô tả thêm',value:'',wide:1,ph:a.qty>1?'vd: 1 trong '+a.qty+' cái, bên trái':'vd: bấm nút không lên'},
+    {k:'complaint',label:'Khách đang ở có phàn nàn về việc này',type:'check',value:false,wide:1},
+    ...photoField('photo','Ảnh chỗ hỏng')],
+    onChange:e=>{if(e.target.name==='photo')files=[...e.target.files]},
+    preview:v=>'<b>'+esc(PRI[v.priority])+':</b> '+esc(PRIH[v.priority])+'<br><b>Phòng '+esc(roomNo(rid))+':</b> '+occHtml(rid),
+    onSave:async v=>{const photos=(await upIssPhotos(files)).map(id=>({id,kind:'before',at:Date.now(),by:me?.id||''}));
+      await assetIssue(rid,a,{title:a.name+': '+v.what.charAt(0).toLowerCase()+v.what.slice(1),note:v.note,priority:v.priority,complaint:!!v.complaint,photos});toast('Đã gửi báo hỏng: '+a.name+' · phòng '+roomNo(rid));assetView(rid)}});
+}
+function assetForm(rid,aid){
+  if(!isMgr()||!aReady())return;const L=assetsOf(rid),a=L.find(x=>x.id===aid),isNew=!a;
+  const save=async(fn,all)=>{const rs=all?S.rooms.map(r=>r.id):[rid],prev=rs.map(id=>[id,assetsOf(id)]);for(const[id,it]of prev){const n=fn(it,id===rid);if(n!==it)await putAssets(id,n)}return()=>Promise.all(prev.map(([id,it])=>putAssets(id,it))).then(()=>toast('Đã khôi phục'))};
+  openForm({title:isNew?'Thêm tài sản · phòng '+roomNo(rid):'Sửa: '+a.name+' · phòng '+roomNo(rid),fields:[
+    {k:'name',label:'Tên tài sản',value:a?.name,ph:'vd: Tủ lạnh'},{k:'qty',label:'Số lượng',type:'number',value:a?.qty||1},
+    {k:'area',label:'Khu vực',type:'combo',options:[...new Set([...AAREA,...L.map(x=>x.area)])],value:a?.area||AAREA[0]},
+    {k:'note',label:'Ghi chú riêng phòng này',value:a?.note||'',ph:'vd: Panasonic, mua 2025'},
+    {k:'all',label:isNew?'Thêm cho tất cả các phòng':'Áp dụng cho tất cả các phòng (cả khi bấm Xóa)',type:'check',value:false,wide:1}],
+    validate:v=>!v.name?'Nhập tên tài sản.':!v.area?'Nhập khu vực.':!(v.qty>=1)||v.qty%1?'Số lượng phải là số nguyên từ 1.':L.some(x=>x.id!==aid&&x.name.toLowerCase()===v.name.toLowerCase())?'Phòng này đã có món tên như vậy.':'',
+    onSave:async v=>{const id=aid||uid(),x={id,name:v.name,area:v.area,qty:v.qty,cat:a?.cat||(c=>c==='Khác'?ACAT:c)(guessCat(v.name))};
+      const undo=await save((it,own)=>isNew?(!own&&it.some(y=>y.name.toLowerCase()===v.name.toLowerCase())?it:[...it,{...x,note:own?v.note:''}]):it.some(y=>y.id===id)?it.map(y=>y.id===id?{...y,...x,note:own?v.note:y.note||''}:y):it,v.all);
+      assetView(rid);toast((isNew?'Đã thêm ':'Đã lưu ')+v.name+(v.all?' cho tất cả phòng':''),undo)},
+    onDelete:isNew?null:async()=>{const all=form.elements.all?.checked;const undo=await save(it=>it.some(y=>y.id===aid)?it.filter(y=>y.id!==aid):it,all);assetView(rid);toast('Đã xóa '+a.name+(all?' ở tất cả phòng':' ở phòng '+roomNo(rid)),undo)}});
+}
+
 const CT={checkout:'Khách trả phòng',stay:'Khách ở tiếp (dọn nhẹ)',deep:'Tổng vệ sinh',repair:'Dọn sau sửa chữa'},CS={todo:'Cần dọn',doing:'Đang dọn',done:'Chờ duyệt ảnh',ok:'Đã duyệt'};
 const canAssign=()=>role()==='manager'||role()==='reception';
 const cleanOf=rid=>S.cleaning.find(c=>c.room===rid);
@@ -694,7 +759,7 @@ function openForm(o){
 }
 form.addEventListener('input',e=>{const m=/^ckn_(\d+)$/.exec(e.target.name||'');if(m&&e.target.value.trim()){const r=form.querySelector(`input[name=ck_${m[1]}][value=bad]`);if(r)r.checked=true}upd()});
 form.addEventListener('change',e=>{ctx?.onChange?.(e,form);oooShow();upd()});
-form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind==='room'||ctx.kind==='clean'||ctx.kind==='bk'||ctx.kind==='doc'||ctx.kind==='iss')return;const v=vals(),err=ctx.validate?.(v);if(err){const pv=$('#pv');pv.innerHTML='<b class="err">'+esc(err)+'</b>';pv.hidden=false;return}const c=ctx;dlg.close();try{await c.onSave(v)}catch(x){console.error(x)}});
+form.addEventListener('submit',async e=>{e.preventDefault();if(!ctx||ctx.kind==='room'||ctx.kind==='clean'||ctx.kind==='bk'||ctx.kind==='doc'||ctx.kind==='iss'||ctx.kind==='asset')return;const v=vals(),err=ctx.validate?.(v);if(err){const pv=$('#pv');pv.innerHTML='<b class="err">'+esc(err)+'</b>';pv.hidden=false;return}const c=ctx;dlg.close();try{await c.onSave(v)}catch(x){console.error(x)}});
 form.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a){e.preventDefault();A[a.dataset.act]?.(a.dataset.id,a);return}const d=e.target.closest('[data-d]')?.dataset.d;if(d==='cancel')dlg.close();if(d==='del'){const c=ctx;dlg.close();c.onDelete()}});
 
 /* ---------- forms ---------- */
@@ -753,7 +818,7 @@ function roomView(rid){
   <div class="banner"><b>Lúc này:</b> ${occHtml(rid)}${roomLocked(rid)?'<br><b>🔒 Phòng đang khóa không bán đến hết '+esc(fmtD(roomLocked(rid).oooTo))+'</b>':''}</div>
   <ul class="list">${o.map(i=>`<li><span><a href="#" data-act="issView" data-id="${esc(i.id)}"><b>${esc(i.title)}</b></a> ${priTag(i.priority)} <span class="tag ${i.status==='open'?'':'ac'}">${esc(i.status==='wait'?i.waitWhy||IST.wait:IST[i.status]||'')}</span><br><span class="note">Báo ngày ${esc(fmtD(i.reported))} (${esc(ageTxt(i.reported))})${i.assignee?' · '+esc(i.assignee):''}${i.due?' · hẹn xong '+esc(fmtD(i.due))+' ('+dueTxt(i)+')':''}${i.note?' · '+esc(i.note):''}</span></span>
     <span style="white-space:nowrap">${canFix()?`${i.status!=='fixing'?`<button type="button" class="sm ghost" data-act="issStart" data-id="${esc(i.id)}">Nhận việc</button> `:''}<button type="button" class="sm pri" data-act="issDone" data-id="${esc(i.id)}">Sửa xong</button>`:''}</span></li>`).join('')}</ul>
-  <p><button type="button" class="pri" data-act="issNew" data-id="${esc(rid)}">+ Báo hỏng phòng này</button></p>
+  <p><button type="button" class="pri" data-act="issNew" data-id="${esc(rid)}">+ Báo hỏng phòng này</button> <button type="button" class="ghost" data-act="asset" data-id="${esc(rid)}">Tài sản trong phòng (${assetsOf(rid).length} món)</button></p>
   ${done.length?`<h3 class="sec" style="margin-top:20px">Đã sửa gần đây</h3><ul class="list">${done.map(i=>`<li><span>${esc(i.title)}<br><span class="note">Hư ${esc(fmtD(i.reported))}${i.started?' · bắt đầu sửa '+esc(fmtD(i.started)):''} · xong ${esc(fmtD(i.fixed))} (${esc(spanTxt(i.reported,i.fixed))})${i.cost?' · '+short(i.cost):''}</span></span><button type="button" class="sm ghost" data-act="issView" data-id="${esc(i.id)}">Xem</button></li>`).join('')}</ul>`:''}
   <h3 style="margin-top:20px">Kiểm tra phòng</h3><p class="note">Lịch: mỗi ${insEvery(r)} ngày · lần cuối ${esc(fmtD(lm[r.id+'|'+INS]))} · ${esc(due(lm[r.id+'|'+INS],insEvery(r),2).txt)}${(()=>{const l=S.mlog.filter(x=>x.room===rid&&x.item===INS).sort((a,b)=>String(b.date).localeCompare(a.date))[0];if(!l?.checks)return'';const bad=l.checks.filter(c=>c.bad);return'<br>Kết quả lần cuối: '+(l.checks.length-bad.length)+'/'+l.checks.length+' mục đạt'+(bad.length?' · Không đạt: '+esc(bad.map(c=>c.t).join('; ')):'')+(l.by?' · '+esc(l.by):'')})()}</p><p><button type="button" class="ghost" data-act="insp" data-id="${esc(rid)}">Ghi nhận đã kiểm tra</button></p>
   <h3 style="margin-top:20px">Bảo trì định kỳ</h3><p class="note">${items('room').filter(i=>i.id!==INS).map(it=>{const l=lm[r.id+'|'+it.id];return esc(it.name)+': '+esc(due(l,it.interval).txt)}).join('<br>')}</p>
@@ -763,7 +828,7 @@ function roomView(rid){
 /* ---------- bảo trì: phiếu báo hỏng / sửa chữa ---------- */
 const PRIH={urgent:'Phòng không ở được hoặc nguy hiểm (mất điện, rò nước lớn, kẹt khóa, chập điện). Xử lý trong 2 giờ.',high:'Khách đang bị ảnh hưởng (máy lạnh yếu, không có nước nóng, TV/wifi hỏng). Xử lý trong ngày.',normal:'Chưa ảnh hưởng khách. Sửa lúc phòng trống, trong 7 ngày.',low:'Việc nhỏ, gộp vào đợt bảo trì định kỳ, trong 30 ngày.'};
 const SLA={urgent:2,high:24,normal:168,low:720},PRANK={urgent:0,high:1,normal:2,low:3};
-const ICAT=['Máy lạnh','Điện, đèn, ổ cắm','Nước, vòi, bồn cầu','Bình nóng lạnh','TV, wifi, remote','Khóa cửa, cửa, rèm','Nội thất, giường, tủ','Tường, trần, sàn, ẩm mốc','Côn trùng','Khác'];
+const ICAT=['Máy lạnh','Điện, đèn, ổ cắm','Nước, vòi, bồn cầu','Bình nóng lạnh','TV, wifi, remote','Khóa cửa, cửa, rèm','Nội thất, giường, tủ','Tường, trần, sàn, ẩm mốc','Côn trùng','Thiết bị bếp, đồ dùng','Khác'];
 const guessCat=t=>{t=String(t||'').toLowerCase();const m=[[/máy lạnh|điều hòa|remote máy lạnh|cục nóng/,'Máy lạnh'],[/nóng lạnh|nước nóng/,'Bình nóng lạnh'],[/tv|tivi|wifi|mạng|remote/,'TV, wifi, remote'],[/điện|đèn|ổ cắm|công tắc|cầu dao/,'Điện, đèn, ổ cắm'],[/nước|vòi|bồn|cống|toilet|rò|sen|lavabo/,'Nước, vòi, bồn cầu'],[/khóa|cửa|rèm/,'Khóa cửa, cửa, rèm'],[/giường|nệm|tủ|ghế|bàn|kệ/,'Nội thất, giường, tủ'],[/tường|trần|sàn|mốc|ẩm|sơn|la ?phông/,'Tường, trần, sàn, ẩm mốc'],[/kiến|gián|muỗi|chuột|côn trùng|mối/,'Côn trùng']];for(const[r,c]of m)if(r.test(t))return c;return'Khác'};
 const tookTxt=(a,b)=>{const t=spanTxt(a,b);return t==='trong ngày'?'xong trong ngày':'mất '+t};
 const oooShow=()=>{const o=form.elements.ooo,t=form.elements.oooTo;if(o&&t)t.closest('label').hidden=!o.checked;const f=form.elements.oooFrom;if(o&&f)f.closest('label').hidden=!o.checked};
@@ -923,19 +988,21 @@ function maintStats(){
 }
 function inspectForm(rid){
   const r=S.rooms.find(x=>x.id===rid);if(!r)return;const it=insItem();if(!it){toast('Chưa có hạng mục Kiểm tra phòng trong Cài đặt.');return}
+  const gl=cfg().inspectList||[],al=assetsOf(rid).filter(a=>!assetIss(rid,a.id)),badA=assetsOf(rid).filter(a=>assetIss(rid,a.id));
   const ev=insEvery(r),hist=S.mlog.filter(l=>l.room===rid&&l.item===INS).sort((a,b)=>String(b.date).localeCompare(a.date));
-  openForm({title:'Kiểm tra phòng '+r.no,intro:'Lịch kiểm tra: mỗi '+ev+' ngày. '+(hist.length?'Các lần trước: '+hist.slice(0,5).map(l=>esc(fmtD(l.date))+(l.by?' ('+esc(l.by)+')':'')).join(', ')+'.':'Chưa kiểm tra lần nào.'),ok:'Ghi nhận đã kiểm tra',fields:[
+  openForm({title:'Kiểm tra phòng '+r.no,intro:'Lịch kiểm tra: mỗi '+ev+' ngày. '+(hist.length?'Các lần trước: '+hist.slice(0,5).map(l=>esc(fmtD(l.date))+(l.by?' ('+esc(l.by)+')':'')).join(', ')+'.':'Chưa kiểm tra lần nào.')+(badA.length?'<br><b class="err">Đã báo hỏng, chưa sửa xong:</b> '+badA.map(a=>esc(a.name)).join(', ')+'.':''),ok:'Ghi nhận đã kiểm tra',fields:[
     {k:'date',label:'Ngày kiểm tra',type:'date',value:today()},
     {k:'by',label:'Người kiểm tra',value:'',ph:'vd: Lan'},
-    {k:'checks',label:'Danh sách kiểm tra',type:'checks',options:cfg().inspectList||[]},
+    {k:'checks',label:'Danh sách kiểm tra và tài sản trong phòng',type:'checks',options:[...gl,...al.map(a=>a.area+': '+aLabel(a))]},
     {k:'found',label:'Vấn đề khác (mỗi dòng một vấn đề)',type:'textarea',rows:2,wide:1,ph:'vd: Vòi nước rỉ'},
     {k:'note',label:'Ghi chú',value:'',wide:1}],
     preview:v=>{const n=v.found.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).length+v.checks.filter(c=>c.bad).length;return(v.date?'Lần kiểm tra tới: <b>'+esc(fmtD(dstr(dnum(v.date)+ev)))+'</b>':'')+(n?'<br>Sẽ ghi '+n+' vấn đề mới cho phòng này.':'')},
     validate:v=>!v.date?'Chọn ngày.':'',
-    onSave:async v=>{const t=[...v.checks.filter(c=>c.bad).map(c=>c.t+(c.note?' – '+c.note:'')),...v.found.split(/\r?\n/).map(x=>x.replace(/^[-•*\d.)\s]+/,'').trim()).filter(Boolean)];
-      await put('mlog',uid(),{room:rid,item:INS,date:v.date,by:v.by,note:v.note,found:t.length,checks:v.checks,cost:0});
+    onSave:async v=>{const ab=al.map((a,i)=>({a,c:v.checks[gl.length+i]})).filter(x=>x.c?.bad),t=[...v.checks.slice(0,gl.length).filter(c=>c.bad).map(c=>c.t+(c.note?' – '+c.note:'')),...v.found.split(/\r?\n/).map(x=>x.replace(/^[-•*\d.)\s]+/,'').trim()).filter(Boolean)];
+      await put('mlog',uid(),{room:rid,item:INS,date:v.date,by:v.by,note:v.note,found:t.length+ab.length,checks:v.checks,cost:0});
       for(const title of t){const nid=uid();markMine(nid);await put('issues',nid,{room:rid,title,cat:guessCat(title),priority:'normal',note:'Phát hiện khi kiểm tra'+(v.by?' ('+v.by+')':''),status:'open',reported:v.date,started:'',due:'',fixed:'',cost:0,by:me?.id||'',byRole:role()||'',created:Date.now()})}
-      toast('Đã ghi nhận kiểm tra phòng '+r.no+(t.length?' · '+t.length+' vấn đề':''))}});
+      for(const{a,c}of ab)await assetIssue(rid,a,{title:a.name+': '+(c.note||'có vấn đề'),note:'Phát hiện khi kiểm tra'+(v.by?' ('+v.by+')':''),reported:v.date});
+      const nb=t.length+ab.length;toast('Đã ghi nhận kiểm tra phòng '+r.no+(nb?' · '+nb+' vấn đề':''))}});
 }
 function doneForm(key){
   const[room,item]=key.split('|'),it=S.mitems.find(i=>i.id===item);if(!it)return;
@@ -1377,7 +1444,7 @@ function cleanView(rid){
   <div class="areas">${areas.map((a,ai)=>{const ps=ph.filter(p=>p.area===a);return`<div class="area ${edit&&!ps.length?'miss':''}"><h4>${esc(a)} <span class="note">${ps.length} ảnh</span></h4><div class="thumbs">${ps.map(p=>`<div class="thumb"><a href="/_blob/${esc(p.id)}" target="_blank" rel="noopener"><img src="/_blob/${esc(p.id)}" alt="${esc(a)}" loading="lazy"></a>${edit?`<button type="button" class="ghost danger" data-act="cDelP" data-id="${esc(p.id)}" aria-label="Xóa ảnh">✕</button>`:''}</div>`).join('')}${edit&&AS?`<label class="upbtn">Chụp / chọn ảnh<input type="file" accept="image/*" capture="environment" multiple data-area="${ai}"></label>`:''}</div></div>`}).join('')}</div>
   <p class="preview" id="cUp" hidden></p>`}
   ${openIssues(rid).length?`<p class="note">🔧 Việc sửa đang mở: ${openIssues(rid).map(i=>esc(i.title)).join('; ')}</p>`:''}
-  <div class="acts">${canAssign()&&x.status==='todo'?`<button type="button" class="ghost" data-act="cAssign" data-id="${esc(rid)}">Sửa / bỏ giao</button>`:''}<button type="button" class="ghost" data-act="issNew" data-id="${esc(rid)}">🔧 Báo hỏng</button>
+  <div class="acts">${canAssign()&&x.status==='todo'?`<button type="button" class="ghost" data-act="cAssign" data-id="${esc(rid)}">Sửa / bỏ giao</button>`:''}<button type="button" class="ghost" data-act="issNew" data-id="${esc(rid)}">🔧 Báo hỏng</button><button type="button" class="ghost" data-act="asset" data-id="${esc(rid)}">Tài sản</button>
     <span class="sp"></span><button type="button" class="ghost" data-d="cancel">Đóng</button>
     ${edit&&x.status==='doing'?`<button type="button" class="pri" data-act="cDone" data-id="${esc(rid)}" ${ph.length<mp?'disabled title="Cần đủ ảnh"':''}>Hoàn thành</button>`:''}
     ${mgr&&x.status==='done'?`<button type="button" class="ghost danger" data-act="cRedo" data-id="${esc(rid)}">Yêu cầu dọn lại</button><button type="button" class="pri" data-act="cOk" data-id="${esc(rid)}">Đạt</button>`:''}
@@ -1490,6 +1557,7 @@ function render(){
   const pc=[S.pb.length,S.pe.length];document.querySelectorAll('#tabs a').forEach(a=>{const h=a.getAttribute('href'),n=h==='#hom-nay'?[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room&&((stayOf(k)==='booked'&&dnum(k.checkin)<=dnum(today()))||(stayOf(k)==='in'&&dnum(k.checkout)<=dnum(today())))).length:h==='#doanh-thu'?pc[0]:h==='#chi-phi'?pc[1]:h==='#bao-tri'?S.issues.filter(i=>i.status!=='done'&&(i.priority==='urgent'||slaLeft(i)<0||(seen&&!seen[i.id]&&(i.created||0)>(seen._since||0))||(i.ask?.st==='ask'&&isFront())||(i.apprReq&&!i.appr&&isMgr()))).length:h==='#buong-phong'&&cDate===today()?S.cleaning.filter(x=>role()==='manager'?x.status==='done':x.status==='todo'||x.status==='doing').length:0;let b=a.querySelector('.badge');if(n){if(!b){b=document.createElement('span');b.className='badge';a.appendChild(b)}b.textContent=n}else b?.remove()});
   if(dlg.open&&ctx?.kind==='room')roomView(ctx.rid);
   if(dlg.open&&ctx?.kind==='bk')bkView(ctx.id);
+  if(dlg.open&&ctx?.kind==='asset')assetView(ctx.rid);
   if(dlg.open&&ctx?.kind==='iss'&&!busy)issueView(ctx.id);
   issueAlerts();
   if(dlg.open&&ctx?.kind==='clean'&&!busy)cleanView(ctx.rid);
@@ -1508,7 +1576,7 @@ const A={
   apB:id=>approve('bookings',[id]),apE:id=>approve('expenses',[id]),rjB:id=>rejectMany('bookings',[id]),rjE:id=>rejectMany('expenses',[id]),
   apAllB:()=>approve('bookings',S.pb.filter(k=>!dupB(k)&&k.room).map(k=>k.id)),apAllE:()=>approve('expenses',S.pe.filter(e=>!dupE(e)).map(e=>e.id)),
   rjAllB:()=>rejectMany('bookings',S.pb.map(k=>k.id)),rjAllE:()=>rejectMany('expenses',S.pe.map(e=>e.id)),
-  room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,issWait:issueWait,issView:issueView,askIn:askInForm,askYes:id=>askAnsForm(id,true),askNo:id=>askAnsForm(id,false),apprYes:id=>apprAnsForm(id,true),apprNo:id=>apprAnsForm(id,false),done:doneForm,bulkM:bulkForm,insp:inspectForm,
+  room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,issWait:issueWait,issView:issueView,askIn:askInForm,askYes:id=>askAnsForm(id,true),askNo:id=>askAnsForm(id,false),apprYes:id=>apprAnsForm(id,true),apprNo:id=>apprAnsForm(id,false),done:doneForm,bulkM:bulkForm,insp:inspectForm,asset:assetView,asBad:x=>{const[a,b]=x.split('|');assetBadForm(a,b)},asEdit:x=>{const[a,b]=x.split('|');assetForm(a,b)},asAdd:id=>assetForm(id),
   askAccess:()=>me?.id&&db.collection('requests').doc(me.id).set({date:today()}).then(()=>toast('Đã gửi yêu cầu'),e=>toast('Không gửi được: '+(e?.message||e?.code))),
   denyReq:id=>del('requests',id),
   grant:id=>{const cur=S.staff.find(x=>x.id===id);openForm({title:'Vai trò của '+nameOf(id),fields:[{k:'role',label:'Vai trò',type:'select',options:[['reception','Lễ tân'],['housekeeping','Buồng phòng'],['maintenance','Bảo trì (kỹ thuật)'],['manager','Quản lý (toàn quyền)'],['none','Thu hồi quyền']],value:cur?.role||'reception'}],
@@ -1548,7 +1616,7 @@ const A={
   editRoom:id=>roomForm(S.rooms.find(x=>x.id===id)),ch:id=>channelForm(id),cat:i=>catForm(i),mitem:id=>mitemForm(id),
   rvTab:t=>setRv(t),chBk:ch=>{const s=$('#fCh');if(s)s.value=ch;$('#fQ').value='';setRv('don');scrollTo(0,0)},bkClear:()=>{$('#fCh').value='';$('#fQ').value='';schedule()},
   goMonth:m=>{A.bkClear();setRv('don');setMonth(m);scrollTo(0,0)},
-  backup:()=>saveFile('sao-luu-khach-san-'+today()+'.json',JSON.stringify({exported:new Date().toISOString(),config:S.config,rooms:S.rooms,bookings:S.bookings,expenses:S.expenses,pendingBookings:S.pb,pendingExpenses:S.pe,mitems:S.mitems,mlog:S.mlog},null,1))
+  backup:()=>saveFile('sao-luu-khach-san-'+today()+'.json',JSON.stringify({exported:new Date().toISOString(),config:S.config,rooms:S.rooms,bookings:S.bookings,expenses:S.expenses,pendingBookings:S.pb,pendingExpenses:S.pe,mitems:S.mitems,mlog:S.mlog,issues:S.issues,assets:S.assets},null,1))
 };
 let drag=null;
 function calPaint(){document.querySelectorAll('.cal-c.sel').forEach(c=>c.classList.remove('sel'));const h=$('#calHint');if(!drag)return;
