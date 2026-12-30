@@ -49,3 +49,10 @@
 - Tab **Việc theo ca** (Lễ tân, Quản lý): ca sáng 6h–14h, ca chiều 14h–22h, ca tối 22h–6h (thuộc ngày bắt đầu ca). Tự chuyển ca khi đến giờ.
 - Bấm vào việc để ghi đã làm (lưu tên, giờ). Bỏ tick: chỉ người đã tick hoặc quản lý. Có việc riêng cho một ca và lời bàn giao cho ca sau.
 - Việc hằng ngày: `config.shiftTasks`, chủ app sửa bằng nút "Sửa danh sách việc"; chưa sửa thì dùng mẫu `SHT`. Dữ liệu: collection `shiftlog`, mỗi việc một bản ghi `<ngày>_<ca>_<việc>`.
+
+## Phải trả, chi phí cố định, dòng tiền, đếm két
+- **Chi phí** có ba mục: chi phí trong tháng, Phải trả, Chi phí cố định. Khoản chưa trả là `expenses` có `unpaid: true` và `due`; bấm **Đã trả** thì ghi `paidOn`. Lãi lỗ tính theo `date`, dòng tiền tính theo `paidOn` (khoản cũ không có thì lấy `date`).
+- **Chi phí cố định**: mẫu nằm trong collection `finance`. Khi chủ app mở app, `genFixed()` tự ghi khoản của từng tháng (trước ngày đầu tháng tối đa 7 ngày) dưới dạng chưa trả. `made` là tháng cuối đã ghi, nên khoản đã xóa tay không bị ghi lại.
+- **Hoa hồng Booking.com**: doanh thu đã trừ sẵn, nên khoản trả hoa hồng (`comm: true`) chỉ vào dòng tiền, không vào chi phí. App tự tính theo tháng khách trả phòng, từ tháng 12/2026.
+- **Dòng tiền** (chỉ Quản lý): so lãi lỗ với tiền thật từng tháng và dự kiến 8 tuần tới. Số tiền đang có lưu ở `finance/main`, chỉ chủ app đọc được (luật db `finance`: owner).
+- **Đếm két** (Việc theo ca): `shiftlog/<ngày>_<ca>_cash`, phải có = đầu ca + thu − chi − nộp quản lý. Lệch thì bắt buộc ghi chú; sửa lại thì giữ bản cũ trong `hist`. Khoản **Chi tiền mặt** của lễ tân (`expenses.sh`) chờ quản lý duyệt.
