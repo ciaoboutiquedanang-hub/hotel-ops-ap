@@ -174,6 +174,8 @@ dialog form{padding:22px}
 .toast button{border-color:#fff;color:#fff;min-height:36px}
 .sec{margin-top:40px}
 .review{border:3px solid var(--ac);border-radius:12px;padding:16px;margin-bottom:28px}
+.shifts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;align-items:start}.shift{border:1.5px solid var(--line);border-radius:12px;padding:16px}.shift.now{border:3px solid var(--ac)}@media(max-width:700px){.shift.now{order:-1}}.shift h2{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.shift h2 small{font-size:14px;font-weight:600;color:var(--mut)}.sh-bar{height:8px;border-radius:99px;background:var(--card);overflow:hidden;margin:10px 0 4px}.sh-bar i{display:block;height:100%;background:var(--ok)}
+.sh-l{list-style:none;margin:8px 0 12px;padding:0}.sh-l li{display:flex;align-items:center;border-bottom:1px solid var(--line)}.sh-t{flex:1;display:flex;gap:12px;align-items:flex-start;text-align:start;border:0;border-radius:0;padding:10px 0;font-weight:400;line-height:1.4}.sh-t:disabled{cursor:default;color:var(--mut)}.sh-t>i{flex:none;width:24px;height:24px;border:2px solid var(--mut);border-radius:6px;font-style:normal;font-weight:800;line-height:20px;text-align:center}.sh-t.on>i{background:#1d6b45;border-color:#1d6b45;color:#fff}.sh-t.on>span>span{color:var(--mut)}.sh-t em{display:block;font-style:normal;font-size:13px;color:var(--mut)}.sh-n{background:var(--card);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}
 .badge{display:inline-block;margin-inline-start:6px;background:var(--ac);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;line-height:20px}
 .ckl{display:grid;gap:6px}.ck{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.ck label{display:flex;gap:6px;align-items:center;min-height:36px;font-size:15px}.ck label.bad{color:var(--ac-ink)}.ck input[type=radio]{width:20px;height:20px;min-height:0;accent-color:var(--ac)}.ck input[name^=ckn_]{grid-column:1/-1;min-height:38px;font-size:15px}
 .banner{background:var(--soft);color:var(--ac-ink);padding:12px 16px;border-radius:10px;margin-bottom:20px;font-weight:600}
@@ -194,7 +196,7 @@ dialog form{padding:22px}
     <button id="install" hidden>Cài làm ứng dụng</button>
   </div>
   <nav class="wrap tabs scroll" id="tabs">
-    <a href="#tong-quan">Tổng quan</a><a href="#hom-nay">Hôm nay</a><a href="#lich-phong">Lịch phòng</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#tai-san">Tài sản</a><a href="#cai-dat">Cài đặt</a>
+    <a href="#tong-quan">Tổng quan</a><a href="#hom-nay">Hôm nay</a><a href="#viec-ca">Việc theo ca</a><a href="#lich-phong">Lịch phòng</a><a href="#doanh-thu">Doanh thu</a><a href="#chi-phi">Chi phí</a><a href="#buong-phong">Buồng phòng</a><a href="#bao-tri">Bảo trì</a><a href="#tai-san">Tài sản</a><a href="#cai-dat">Cài đặt</a>
   </nav>
 </header>
 <main class="wrap" id="view"><p>Đang tải…</p></main>
@@ -223,9 +225,9 @@ const ymLabel=ym=>'Tháng '+Number(ym.slice(5))+'/'+ym.slice(0,4);
 
 /* ---------- state ---------- */
 const DEF={hotel:'Vận hành khách sạn',elecPrice:3500,cleanAreas:['Giường','Nhà vệ sinh','Sàn','Ban công','Mini bar','Khu vực bếp'],minPhotos:5,inspectList:['Máy lạnh: giá đỡ, cục nóng','Máy lạnh: bảng điều khiển, remote','Máy lạnh: làm lạnh, không chảy nước','Tường: sơn, ẩm mốc, vết bẩn','Ban công: cây xanh','Thiết bị điện tử: TV, đèn, ổ cắm'],channels:[{id:'booking',name:'Booking.com',pct:15},{id:'agoda',name:'Agoda',pct:18},{id:'trip',name:'Trip.com',pct:15},{id:'expedia',name:'Expedia',pct:0},{id:'direct',name:'Khách lẻ / Trực tiếp',pct:0},{id:'other',name:'Khác',pct:0}],cats:['Lương nhân viên','Tiền điện','Tiền nước','Tiền wifi','Thuế VAT','Phí kế toán','Hoa hồng OTA','Tiền rác','Mua sắm: Amenity','Mua sắm: Đồ ăn sáng','Mua sắm khác','Giặt ủi','Bảo trì sửa chữa','Khác']};
-const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],guests:[],assets:[],swaps:[],linens:[],linlog:[]};
+const S={config:null,rooms:[],bookings:[],expenses:[],mitems:[],mlog:[],issues:[],pb:[],pe:[],staff:[],requests:[],cleaning:[],shiftlog:[],guests:[],assets:[],swaps:[],linens:[],linlog:[]};
 const COLS=['rooms','bookings','expenses','mitems','mlog','issues','staff','requests','guests','assets','swaps','linens','linlog'];
-const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','tai-san','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','lich-phong','buong-phong','bao-tri','tai-san']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri','tai-san']},maintenance:{label:'Bảo trì (kỹ thuật)',tabs:['bao-tri','tai-san']}};
+const ROLES={manager:{label:'Quản lý',tabs:['tong-quan','hom-nay','viec-ca','lich-phong','doanh-thu','chi-phi','buong-phong','bao-tri','tai-san','cai-dat']},reception:{label:'Lễ tân',tabs:['hom-nay','viec-ca','lich-phong','buong-phong','bao-tri','tai-san']},housekeeping:{label:'Buồng phòng',tabs:['buong-phong','lich-phong','bao-tri','tai-san']},maintenance:{label:'Bảo trì (kỹ thuật)',tabs:['bao-tri','tai-san']}};
 let U=null,me=null,whoReady=false;const names={};
 let asRole='';try{asRole=localStorage.getItem('ks_as')||''}catch(e){}
 const role=()=>{if(!whoReady)return null;if(!U||me?.isOwner)return ROLES[asRole]?asRole:'manager';const st=S.staff.find(x=>x.id===me?.id);return ROLES[st?.role]?st.role:null};
@@ -264,7 +266,7 @@ async function connect(){
   const done=(k,snap)=>{if(!snap.metadata.fromCache&&pending.has(k)){pending.delete(k);if(!pending.size){live=true;clearTimeout(timer);setSync('Đã lưu tự động','ok')}}};
   const fail=e=>{clearTimeout(timer);setSync('Mất kết nối dữ liệu ('+(e?.code||'lỗi')+'). Tải lại trang.','bad')};
   db.doc('config/main').onSnapshot(s=>{S.config=s.exists?s.data():null;done('config',s);schedule()},fail);
-  subClean();try{AS=await c.use('assets')}catch(e){AS=null}
+  subClean();subShift();try{AS=await c.use('assets')}catch(e){AS=null}
   for(const k of COLS)db.collection(k).onSnapshot(q=>{const all=q.docs.map(d=>({...d.data(),id:d.id}));if(k==='bookings'||k==='expenses'){S[k]=all.filter(x=>x.review!=='pending');S[k==='bookings'?'pb':'pe']=all.filter(x=>x.review==='pending')}else S[k]=all;done(k,q);schedule()},fail);
 }
 function subClean(){if(!db)return;unClean?.();S.cleaning=[];const d=cDate;try{unClean=db.collection('cleaning').where('date','==',d).onSnapshot(q=>{if(d!==cDate)return;S.cleaning=q.docs.map(x=>({...x.data(),id:x.id}));schedule()},e=>toast('Không tải được danh sách dọn phòng ('+(e?.code||'lỗi')+')'))}catch(e){console.warn(e)}}
@@ -694,6 +696,58 @@ V['hom-nay']={shell:()=>`<div id="body"></div>`,
       ${noDoc?`<p class="err">${noDoc} đặt phòng chưa có giấy tờ khách. Bấm tên khách để nhập.</p>`:''}
       ${decl.length?`<div class="scroll"><table><thead><tr><th>Phòng</th><th>Họ tên</th><th>Giấy tờ</th><th>Quốc tịch</th><th>Ngày sinh</th><th>Đến → đi</th></tr></thead><tbody>${decl.map(({k,g})=>`<tr><td>${esc(roomNo(k.room))}</td><td>${g?esc(g.name):`<a href="#" data-act="gAdd" data-id="${esc(k.id)}" class="err">${esc(k.guest||'Khách')}: nhập giấy tờ</a>`}</td><td>${g?esc((g.docType||'')+' '+(g.docNo||'')):''}</td><td>${g?esc(g.nat||''):''}</td><td>${g?.dob?esc(fmtD(g.dob)):''}</td><td>${esc(fmtD(k.checkin))} → ${esc(fmtD(k.checkout))}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Không có khách lưu trú trong ngày này.</p>'}
       <p class="note">Danh sách gồm khách đã nhận phòng và đang ở trong ngày chọn. File Excel tách hai trang: người Việt Nam và người nước ngoài.</p></div>`}};
+/* ---------- việc theo ca (Lễ tân, Quản lý) ----------
+   config.shiftTasks = {sang:[{id,t}],chieu:[…],toi:[…]}: việc lặp lại mỗi ngày, chủ app sửa trong tab. Chưa sửa thì dùng SHT.
+   shiftlog/<ngày>_<ca>_<việc> = {date,shift,type,t,by,at}, mỗi việc một bản ghi để hai người tick cùng lúc không đè nhau:
+     tick = đã làm việc hằng ngày; extra = việc riêng của ca đó (done:{by,at} khi xong); note = lời bàn giao cho ca sau.
+   Ca tối 22h–6h thuộc về ngày bắt đầu ca. */
+const SH=[{id:'sang',name:'Ca sáng',a:6,b:14},{id:'chieu',name:'Ca chiều',a:14,b:22},{id:'toi',name:'Ca tối',a:22,b:30}];
+const SHT={sang:['Nhận bàn giao từ ca tối: tiền mặt, chìa khóa, việc còn dở','Xem mục Hôm nay: khách đến, khách đi, phòng bẩn','Kiểm tra sảnh và khu ăn sáng sạch, đủ đồ','Trả lời tin nhắn của khách và các kênh đặt phòng','Làm thủ tục trả phòng, thu tiền còn thiếu, nhận lại chìa khóa','Giao buồng phòng dọn các phòng khách vừa trả','Kiểm tra phòng đã sẵn sàng cho khách đến hôm nay','Bàn giao cho ca chiều: tiền mặt, chìa khóa, việc còn dở'],
+chieu:['Nhận bàn giao từ ca sáng: tiền mặt, chìa khóa, việc còn dở','Hỏi giờ đến của khách chưa nhận phòng','Làm thủ tục nhận phòng: giấy tờ khách, thu tiền, giao chìa khóa','Trả lời tin nhắn của khách và các kênh đặt phòng','Theo dõi phòng đang dọn và việc đang sửa','Khai báo lưu trú cho khách đã nhận phòng','Đối chiếu tiền đã thu trong ca','Bàn giao cho ca tối: tiền mặt, chìa khóa, việc còn dở'],
+toi:['Nhận bàn giao từ ca chiều: tiền mặt, chìa khóa, việc còn dở','Đón khách đến muộn, báo quản lý nếu khách không đến','Bổ sung khai báo lưu trú cho khách đến muộn','Đi kiểm tra an ninh: cửa ra vào, hành lang, đèn, camera','Đối chiếu tiền đã thu trong ngày','Xem trước khách đến, khách đi của ngày mai','Chuẩn bị sảnh và đồ ăn sáng','Bàn giao cho ca sáng: tiền mặt, chìa khóa, việc còn dở']};
+const shOf=id=>SH.find(x=>x.id===id);
+const shHours=x=>x.a+'h – '+x.b%24+'h';
+const shTasks=id=>{const c=cfg().shiftTasks?.[id];return Array.isArray(c)?c:SHT[id].map((t,i)=>({id:id+i,t}))};
+const shNow=()=>{const h=new Date().getHours(),x=h>=6&&h<14?'sang':h>=14&&h<22?'chieu':'toi';return{date:h<6?dstr(dnum(today())-1):today(),id:x}};
+const shAt=(d,h)=>{const[y,m,k]=d.split('-').map(Number);return new Date(y,m-1,k,h).getTime()};
+const shState=(d,x)=>{const n=Date.now();return n<shAt(d,x.a)?'next':n<shAt(d,x.b)?'now':'past'};
+const shPrev=(d,id)=>id==='sang'?[dstr(dnum(d)-1),'toi']:[d,id==='chieu'?'sang':'chieu'];
+const shLog=(d,id)=>S.shiftlog.filter(l=>l.date===d&&l.shift===id);
+/* Ca đã qua: việc đã tick vẫn hiện dù sau này bị bỏ khỏi danh sách */
+const shRows=(d,x)=>{const L=shLog(d,x.id),T=shTasks(x.id),tk=L.filter(l=>l.type==='tick'),old=tk.filter(l=>!T.some(t=>t.id===l.task));
+  return[...T.map(t=>{const l=tk.find(y=>y.task===t.id);return{key:t.id,t:l?.t||t.t,done:l||null}}),...old.map(l=>({key:l.task,t:l.t,done:l})),...L.filter(l=>l.type==='extra').sort((a,b)=>(a.created||0)-(b.created||0)).map(l=>({key:l.id,t:l.t,done:l.done||null,extra:l}))]};
+const shHm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+let sDate='',shKey='',unShift=[];
+const shDate=()=>sDate||shNow().date;
+function subShift(){if(!db)return;unShift.forEach(f=>f());unShift=[];const d=shDate(),by={};shKey=shNow().date+shNow().id;S.shiftlog=[];
+  unShift=[d,dstr(dnum(d)-1)].map(q=>db.collection('shiftlog').where('date','==',q).onSnapshot(r=>{if(d!==shDate())return;by[q]=r.docs.map(x=>({...x.data(),id:x.id}));S.shiftlog=Object.values(by).flat();schedule()},e=>toast('Không tải được việc theo ca ('+(e?.code||'lỗi')+')')))}
+/* Đến giờ đổi ca thì tự chuyển sang ca mới, kể cả khi app mở suốt */
+setInterval(()=>{const n=shNow();if(shKey&&shKey!==n.date+n.id){subShift();schedule()}},30000);
+V['viec-ca']={shell:()=>`<div class="tools"><button class="ghost sm" data-act="shGo" data-id="-1" aria-label="Ngày trước">‹</button><input type="date" id="shDate" aria-label="Ngày"><button class="ghost sm" data-act="shGo" data-id="1" aria-label="Ngày sau">›</button><button class="ghost sm" data-act="shGo" data-id="0">Ca hiện tại</button><span class="sp"></span>${isMgr()?'<button class="ghost" data-act="shEdit">Sửa danh sách việc</button>':''}</div><div id="body"></div>`,
+  init(){const i=$('#shDate');i.onchange=()=>{if(!i.value)return;sDate=i.value===shNow().date?'':i.value;subShift();schedule()}},
+  body(){const d=shDate(),i=$('#shDate');if(i&&i.value!==d)i.value=d;resolveNames([...new Set(S.shiftlog.flatMap(l=>[l.by,l.done?.by]).filter(Boolean))]);
+    const card=x=>{const st=shState(d,x),R=shRows(d,x),n=R.filter(r=>r.done).length,note=shLog(d,x.id).find(l=>l.type==='note'),[pd,pi]=shPrev(d,x.id),pn=shLog(pd,pi).find(l=>l.type==='note'),k=d+'|'+x.id,end=shAt(d,x.b);
+      return`<section class="shift ${st}"><h2>${esc(x.name)} <small>${shHours(x)}</small>${st==='now'?'<span class="tag ac">Đang trong ca</span>':st==='next'?'<span class="tag">Chưa đến giờ</span>':n<R.length?'<span class="tag red">Còn '+(R.length-n)+' việc chưa làm</span>':'<span class="tag ok">Đã xong hết</span>'}</h2>
+      <div class="sh-bar"><i style="width:${R.length?n/R.length*100:0}%"></i></div><p class="note" style="margin:0">Đã làm ${n}/${R.length} việc</p>
+      ${pn&&st!=='past'?`<div class="sh-n" style="margin:12px 0 0"><b>${esc(shOf(pi).name)} bàn giao:</b>\n${esc(pn.t)}</div>`:''}
+      <ul class="sh-l">${R.map(r=>`<li><button type="button" class="sh-t ${r.done?'on':''}" role="checkbox" aria-checked="${!!r.done}" ${st==='next'?'disabled':''} data-act="shTick" data-id="${esc(k+'|'+r.key)}"><i>${r.done?'✓':''}</i><span><span>${esc(r.t)}</span>${r.extra?' <span class="tag">Việc riêng</span>':''}${r.done?`<em>${esc(nameOf(r.done.by))} · ${shHm(r.done.at)}${r.done.at>end?' · ghi sau khi hết ca':''}</em>`:''}</span></button>${r.extra&&!r.done&&(isMgr()||r.extra.by===me?.id)?`<button class="sm ghost" data-act="shDrop" data-id="${esc(r.key)}" aria-label="Xóa việc này">✕</button>`:''}</li>`).join('')}</ul>
+      ${note?`<div class="sh-n"><b>Lời bàn giao cho ca sau:</b>\n${esc(note.t)}\n<span class="note">${esc(nameOf(note.by))} · ${shHm(note.at)}</span></div>`:''}
+      <div class="acts" style="margin-top:0"><button class="sm ghost" data-act="shAdd" data-id="${esc(k)}">+ Việc riêng</button>${st==='next'?'':`<button class="sm ghost" data-act="shNote" data-id="${esc(k)}">${note?'Sửa':'Ghi'} bàn giao</button>`}</div></section>`};
+    return`<p class="note">${esc(fmtD(d))}. Bấm vào việc khi đã làm xong, app ghi lại tên và giờ. Ca tối kéo dài đến 6h sáng hôm sau.</p><div class="shifts">${SH.map(card).join('')}</div>`}};
+async function shTick(id){const[d,sid,...q]=id.split('|'),key=q.join('|'),x=shOf(sid);if(!x||shState(d,x)==='next')return;const r=shRows(d,x).find(y=>y.key===key);if(!r)return;
+  if(r.done&&r.done.by!==(me?.id||'')&&!isMgr()){toast('Việc này do '+nameOf(r.done.by)+' ghi, chỉ người đó hoặc quản lý bỏ được.');return}
+  if(r.extra){const e={...r.extra};if(r.done)delete e.done;else e.done={by:me?.id||'',at:Date.now()};return put('shiftlog',e.id,e)}
+  const lid=d+'_'+sid+'_'+key;return r.done?del('shiftlog',r.done.id):put('shiftlog',lid,{date:d,shift:sid,type:'tick',task:key,t:r.t,by:me?.id||'',at:Date.now()})}
+function shAddForm(id){const[d,sid]=id.split('|');openForm({title:'Thêm việc riêng cho '+shOf(sid).name.toLowerCase(),intro:'Việc này chỉ có trong ca ngày '+esc(fmtD(d))+', không lặp lại hằng ngày.',ok:'Thêm việc',fields:[{k:'t',label:'Việc cần làm',type:'textarea',rows:2,wide:1,ph:'vd: đặt xe sân bay cho khách phòng 302 lúc 5h'}],validate:v=>v.t.trim()?'':'Nhập việc cần làm.',
+  onSave:v=>put('shiftlog',uid(),{date:d,shift:sid,type:'extra',t:v.t.trim(),by:me?.id||'',created:Date.now()}).then(()=>toast('Đã thêm việc'))})}
+function shNoteForm(id){const[d,sid]=id.split('|'),n=shLog(d,sid).find(l=>l.type==='note');openForm({title:'Bàn giao của '+shOf(sid).name.toLowerCase(),intro:'Ca sau sẽ thấy lời này ở đầu ca.',fields:[{k:'t',label:'Tiền mặt, chìa khóa, việc còn dở',type:'textarea',rows:5,wide:1,value:n?.t||''}],validate:v=>v.t.trim()?'':'Nhập lời bàn giao.',
+  onSave:v=>put('shiftlog',d+'_'+sid+'_note',{date:d,shift:sid,type:'note',t:v.t.trim(),by:me?.id||'',at:Date.now()}).then(()=>toast('Đã lưu bàn giao')),onDelete:n&&(isMgr()||n.by===me?.id)?()=>removeUndo('shiftlog',n,'Đã xóa lời bàn giao'):null})}
+function shEditForm(){if(!isMgr())return;openForm({title:'Việc hằng ngày của từng ca',intro:'Mỗi dòng là một việc, lặp lại mỗi ngày. Thêm, sửa hoặc xóa dòng rồi bấm Lưu.',fields:SH.map(x=>({k:x.id,label:x.name+' ('+shHours(x)+')',type:'textarea',rows:9,wide:1,value:shTasks(x.id).map(t=>t.t).join('\n')})),
+  validate:v=>SH.some(x=>!v[x.id].trim())?'Mỗi ca cần ít nhất một việc.':'',
+  onSave:v=>{const o={};for(const x of SH){const old=shTasks(x.id),L=[...new Set(v[x.id].split(/\r?\n/).map(t=>t.trim()).filter(Boolean))],keep=L.map(t=>old.find(y=>y.t===t)?.id),used=new Set(keep.filter(Boolean));
+    /* sửa chữ trên cùng một dòng thì giữ mã việc, để việc đã tick hôm nay không bị mất */
+    o[x.id]=L.map((t,i)=>{let id=keep[i];if(!id&&old[i]&&!used.has(old[i].id)){id=old[i].id;used.add(id)}return{id:id||uid(),t}})}
+    return saveCfg({shiftTasks:o}).then(()=>toast('Đã lưu danh sách việc'))}})}
 const WD=['CN','T2','T3','T4','T5','T6','T7'];
 V['lich-phong']={shell:()=>`<div class="tools"><span class="note" id="calM"></span><span class="sp"></span><span class="note" id="calHint"></span></div><div id="body"></div>`,
   body(){
@@ -1690,7 +1744,7 @@ function render(){
   const body=$('#body'),oc=body?.querySelector('.cal'),sv=oc?[oc.scrollLeft,oc.scrollTop,calKey]:null;if(body)body.innerHTML=V[r].body();
   const nc=body?.querySelector('.cal');if(nc){if(sv&&sv[2]===month){nc.scrollLeft=sv[0];nc.scrollTop=sv[1]}else{const t=nc.querySelector('.cal-now');nc.scrollLeft=t?Math.max(0,parseFloat(t.style.left)-150-56*3):0}calKey=month}
   const rv=$('#rv');if(rv)rv.innerHTML=reviewBox(r==='doanh-thu');
-  const pc=[S.pb.length,S.pe.length];document.querySelectorAll('#tabs a').forEach(a=>{const h=a.getAttribute('href'),n=h==='#hom-nay'?[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room&&((stayOf(k)==='booked'&&dnum(k.checkin)<=dnum(today()))||(stayOf(k)==='in'&&dnum(k.checkout)<=dnum(today())))).length:h==='#doanh-thu'?pc[0]:h==='#chi-phi'?pc[1]:h==='#bao-tri'?S.issues.filter(i=>i.status!=='done'&&(i.priority==='urgent'||slaLeft(i)<0||(seen&&!seen[i.id]&&(i.created||0)>(seen._since||0))||(i.ask?.st==='ask'&&isFront())||(i.apprReq&&!i.appr&&isMgr()))).length:h==='#buong-phong'&&cDate===today()?S.cleaning.filter(x=>role()==='manager'?x.status==='done':x.status==='todo'||x.status==='doing').length:0;let b=a.querySelector('.badge');if(n){if(!b){b=document.createElement('span');b.className='badge';a.appendChild(b)}b.textContent=n}else b?.remove()});
+  const pc=[S.pb.length,S.pe.length];document.querySelectorAll('#tabs a').forEach(a=>{const h=a.getAttribute('href'),n=h==='#viec-ca'?(c=>shDate()===c.date?shRows(c.date,shOf(c.id)).filter(x=>!x.done).length:0)(shNow()):h==='#hom-nay'?[...S.bookings,...S.pb].filter(k=>k.status!=='cancelled'&&k.room&&((stayOf(k)==='booked'&&dnum(k.checkin)<=dnum(today()))||(stayOf(k)==='in'&&dnum(k.checkout)<=dnum(today())))).length:h==='#doanh-thu'?pc[0]:h==='#chi-phi'?pc[1]:h==='#bao-tri'?S.issues.filter(i=>i.status!=='done'&&(i.priority==='urgent'||slaLeft(i)<0||(seen&&!seen[i.id]&&(i.created||0)>(seen._since||0))||(i.ask?.st==='ask'&&isFront())||(i.apprReq&&!i.appr&&isMgr()))).length:h==='#buong-phong'&&cDate===today()?S.cleaning.filter(x=>role()==='manager'?x.status==='done':x.status==='todo'||x.status==='doing').length:0;let b=a.querySelector('.badge');if(n){if(!b){b=document.createElement('span');b.className='badge';a.appendChild(b)}b.textContent=n}else b?.remove()});
   if(dlg.open&&ctx?.kind==='room')roomView(ctx.rid);
   if(dlg.open&&ctx?.kind==='bk')bkView(ctx.id);
   if(dlg.open&&ctx?.kind==='asset')assetView(ctx.rid);
@@ -1714,6 +1768,8 @@ const A={
   apAllB:()=>approve('bookings',S.pb.filter(k=>!dupB(k)&&k.room).map(k=>k.id)),apAllE:()=>approve('expenses',S.pe.filter(e=>!dupE(e)).map(e=>e.id)),
   rjAllB:()=>rejectMany('bookings',S.pb.map(k=>k.id)),rjAllE:()=>rejectMany('expenses',S.pe.map(e=>e.id)),
   room:id=>roomView(id),issNew:id=>issueNewForm(S.rooms.some(r=>r.id===id)?id:''),issEdit:issueEditForm,issDone:issueDoneForm,issStart:issueStart,issWait:issueWait,issPhoto:issuePhotoForm,issView:issueView,askIn:askInForm,askYes:id=>askAnsForm(id,true),askNo:id=>askAnsForm(id,false),apprYes:id=>apprAnsForm(id,true),apprNo:id=>apprAnsForm(id,false),done:doneForm,bulkM:bulkForm,insp:inspectForm,asset:assetView,asBad:x=>{const[a,b]=x.split('|');assetBadForm(a,b)},asEdit:x=>{const[a,b]=x.split('|');assetForm(a,b)},asAdd:id=>assetForm(id),asSwap:x=>{const[a,b]=x.split('|');swapForm(a,b)},asHist:x=>{const[a,b]=x.split('|');assetHist(a,b)},swDel:id=>{const w=S.swaps.find(y=>y.id===id);if(!w||!isMgr())return;del('swaps',id).then(()=>{assetHist(w.room,w.asset);toast('Đã xóa lần thay này',()=>put('swaps',id,w).then(()=>{toast('Đã khôi phục');if(dlg.open)assetView(w.room)}))})},
+  shTick,shAdd:shAddForm,shNote:shNoteForm,shEdit:()=>shEditForm(),shDrop:id=>{const l=S.shiftlog.find(x=>x.id===id);l&&removeUndo('shiftlog',l,'Đã xóa việc')},
+  shGo:n=>{const d=+n?dstr(dnum(shDate())+ +n):'';sDate=d===shNow().date?'':d;subShift();schedule()},
   hpTab:t=>{hpTab=t;route='';schedule()},linBad:()=>linBadForm(),linOut:id=>linOutForm(id),linFix:linFixForm,linIn:()=>linInForm(),linCount:()=>linCountForm(),linEdit:id=>linEditForm(id),linView,linDel,
   askAccess:()=>me?.id&&db.collection('requests').doc(me.id).set({date:today()}).then(()=>toast('Đã gửi yêu cầu'),e=>toast('Không gửi được: '+(e?.message||e?.code))),
   denyReq:id=>del('requests',id),

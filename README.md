@@ -44,3 +44,8 @@
 ## Trả phòng sớm / trễ
 - Khi trả phòng khác ngày đặt, ngày trả tự đổi (ít nhất 1 đêm) và hộp trả phòng hiện ô **Tiền phòng** kèm gợi ý theo số đêm thực tế. Khách OTA không hoàn tiền thì giữ nguyên.
 - Nếu khách đã trả nhiều hơn số phải thu, app báo **Thu thừa, cần hoàn** để ghi Hoàn tiền.
+
+## Việc theo ca
+- Tab **Việc theo ca** (Lễ tân, Quản lý): ca sáng 6h–14h, ca chiều 14h–22h, ca tối 22h–6h (thuộc ngày bắt đầu ca). Tự chuyển ca khi đến giờ.
+- Bấm vào việc để ghi đã làm (lưu tên, giờ). Bỏ tick: chỉ người đã tick hoặc quản lý. Có việc riêng cho một ca và lời bàn giao cho ca sau.
+- Việc hằng ngày: `config.shiftTasks`, chủ app sửa bằng nút "Sửa danh sách việc"; chưa sửa thì dùng mẫu `SHT`. Dữ liệu: collection `shiftlog`, mỗi việc một bản ghi `<ngày>_<ca>_<việc>`.
